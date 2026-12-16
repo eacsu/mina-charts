@@ -2,6 +2,11 @@
   "name": "@eacsu/mina-charts",
   "version": "0.1.0-alpha.1",
   "type": "module",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/MigoXV/mina-charts.git",
+    "directory": "packages/charts"
+  },
   "files": [
     "dist",
     "README.md"
