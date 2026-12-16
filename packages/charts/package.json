@@ -1,0 +1,88 @@
+{
+  "name": "@eacsu/mina-charts",
+  "version": "0.1.0-alpha.1",
+  "type": "module",
+  "files": [
+    "dist",
+    "README.md"
+  ],
+  "types": "./dist/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js"
+    },
+    "./core": {
+      "types": "./dist/core.d.ts",
+      "import": "./dist/core.js"
+    },
+    "./dashboard": {
+      "types": "./dist/dashboard.d.ts",
+      "import": "./dist/dashboard.js"
+    },
+    "./plotly": {
+      "types": "./dist/plotly.d.ts",
+      "import": "./dist/plotly.js"
+    },
+    "./bokeh": {
+      "types": "./dist/bokeh.d.ts",
+      "import": "./dist/bokeh.js"
+    },
+    "./vega": {
+      "types": "./dist/vega.d.ts",
+      "import": "./dist/vega.js"
+    },
+    "./styles.css": "./dist/styles.css"
+  },
+  "sideEffects": [
+    "**/*.css"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "dev": "node --watch-path=src build.mjs"
+  },
+  "dependencies": {
+    "recharts": "3.11.3",
+    "react-is": "^19.0.0"
+  },
+  "peerDependencies": {
+    "@eacsu/mina-ui": "0.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "plotly.js-dist-min": "4.3.1",
+    "@bokeh/bokehjs": "3.9.2",
+    "vega-embed": "7.4.0",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0"
+  },
+  "peerDependenciesMeta": {
+    "plotly.js-dist-min": {
+      "optional": true
+    },
+    "@bokeh/bokehjs": {
+      "optional": true
+    },
+    "vega-embed": {
+      "optional": true
+    },
+    "vega": {
+      "optional": true
+    },
+    "vega-lite": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "@eacsu/mina-ui": "0.3.0",
+    "react": "^19.0.0",
+    "react-dom": "^19.0.0",
+    "plotly.js-dist-min": "4.3.1",
+    "@bokeh/bokehjs": "3.9.2",
+    "vega-embed": "7.4.0",
+    "vega": "6.4.0",
+    "vega-lite": "6.5.0",
+    "@types/react": "^19.0.0",
+    "@types/react-dom": "^19.0.0",
+    "typescript": "5.9.3"
+  }
+}
