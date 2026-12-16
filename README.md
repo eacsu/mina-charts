@@ -29,4 +29,4 @@ pnpm dev
 
 工作流合入默认分支 `main` 后，在 GitHub Actions 手动运行 **Publish to npm**。流程使用锁文件安装依赖，构建并打包 `@eacsu/mina-charts`，按包版本选择 npm 标签。预发布版本使用 `alpha`，正式版本使用 `latest`。
 
-首次发布由具有 `@eacsu` 发布权限的账号登录 npm 官方 registry，从仓库根目录执行 `pnpm pack:ui`，再执行 `npm publish ./artifacts/eacsu-mina-charts-0.1.0-alpha.2.tgz --registry https://registry.npmjs.org --access public --tag alpha`。包创建后，在 npm 包设置中将 `MigoXV/mina-charts` 的 `publish-npm.yml` 配置为 [Trusted Publisher](https://docs.npmjs.com/trusted-publishers/)，允许工作流直接发布。手动运行工作流前应设置一个尚未发布的版本。
+npm 的 [Trusted Publisher](https://docs.npmjs.com/trusted-publishers/) 对应 `eacsu/mina-charts` 的 `publish-npm.yml`。手动运行工作流前，应设置一个尚未发布的版本，并确认 `packages/charts/package.json` 的仓库地址与运行工作流的仓库一致。
