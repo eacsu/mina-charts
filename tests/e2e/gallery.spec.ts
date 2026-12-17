@@ -249,6 +249,19 @@ test("画廊滚动条跟随主题，切换示例回到顶部", async ({ page }) 
   await expect(gallery).toHaveJSProperty("scrollTop", 0);
 });
 
+test("栏目标题悬停时无底色，仍可点击和键盘折叠", async ({ page }) => {
+  await page.goto("/#board");
+  const toggle = page.locator(".run-section-toggle").first();
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+  await toggle.hover();
+  await expect(toggle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await toggle.click();
+  await expect(toggle).toHaveAttribute("aria-expanded", "false");
+  await expect(toggle).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await toggle.press("Enter");
+  await expect(toggle).toHaveAttribute("aria-expanded", "true");
+});
+
 test("栏目拖动、折叠和键盘重排", async ({ page }) => {
   await page.goto("/#sections");
   const heads = page.locator(".section-grip");
