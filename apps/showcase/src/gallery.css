@@ -22,6 +22,11 @@
 .gallery .mi-desktop-nav {
   margin-inline-start: 40px;
 }
+.gallery .mi-nav-group a[aria-current="page"],
+.gallery .mi-mobile-level button[data-current] {
+  color: var(--mi-accent-strong);
+  font-weight: 600;
+}
 .wordmark {
   display: inline-flex;
   align-items: center;
@@ -38,41 +43,33 @@
   mask: url("/favicon-light.svg") center / 34px 34px no-repeat;
 }
 .layout {
-  display: grid;
-  grid-template-columns: 202px minmax(0, 1fr);
   max-width: 1480px;
   margin: auto;
   padding: 46px 4.5vw 80px;
-  gap: clamp(32px, 5vw, 88px);
 }
-.layout aside {
-  position: sticky;
-  top: 90px;
-  max-height: calc(100dvh - 105px);
-  overflow: auto;
-  padding: 3px;
-}
-.layout aside .mi-search {
+.mi-search.catalog-search {
   width: 100%;
 }
-.layout aside h2 {
-  font-size: 13px;
-  color: var(--mi-text-secondary);
-  margin: 24px 10px 8px;
-  font-weight: 400;
+.catalog-results {
+  margin-top: 12px;
+  max-height: 50dvh;
+  overflow: auto;
 }
-.layout aside a {
-  display: block;
-  padding: 8px 12px;
+.catalog-results a {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 12px;
   color: inherit;
   text-decoration: none;
   border-radius: 6px;
 }
-.layout aside a:hover {
-  background: var(--mi-hover);
+.catalog-results small {
+  color: var(--mi-text-secondary);
 }
-.layout aside a[aria-current] {
-  background: var(--mi-selected);
+.catalog-results a:hover {
+  background: var(--mi-hover);
 }
 .gallery main {
   min-width: 0;
@@ -135,9 +132,6 @@
   font-size: 13px;
   border-radius: 8px;
 }
-.gallery .picker {
-  display: none;
-}
 .stack {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -162,13 +156,6 @@
   .layout {
     display: block;
     padding: 24px 4vw 50px;
-  }
-  .layout aside {
-    display: none;
-  }
-  .gallery .picker {
-    display: block;
-    margin-bottom: 20px;
   }
   .controls .mi-slider {
     width: 115px;

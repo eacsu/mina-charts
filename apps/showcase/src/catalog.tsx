@@ -272,6 +272,7 @@ function Colors() {
 }
 function page(
   id: string,
+  section: string,
   group: string,
   title: string,
   description: string,
@@ -282,7 +283,9 @@ function page(
 ) {
   return {
     id,
+    section,
     group,
+    component,
     title,
     description,
     Demo,
@@ -300,16 +303,18 @@ function page(
 export const entries = [
   page(
     "metrics",
-    "指标分析",
+    "图表",
+    "训练分析",
     "训练曲线",
-    "比较三组实验的损失变化。悬停图例突出一条曲线，移入图中查看同一步的读数。",
+    "比较三组实验的损失变化。悬停图例突出一条曲线，横向拖动放大区间，单击恢复。",
     Training,
     "MetricChart",
     "panel={panel} metric={metric} settings={settings}",
   ),
   page(
     "line",
-    "指标分析",
+    "图表",
+    "基础图表",
     "折线图",
     "横轴为训练步次，纵轴为损失。",
     () => <LineChart points={points} xLabel="Step" />,
@@ -318,7 +323,8 @@ export const entries = [
   ),
   page(
     "scatter",
-    "指标分析",
+    "图表",
+    "基础图表",
     "散点图",
     "对比不同实验在各步次上的观测值。",
     () => <ScatterChart points={points} />,
@@ -327,7 +333,8 @@ export const entries = [
   ),
   page(
     "bar",
-    "指标分析",
+    "图表",
+    "基础图表",
     "分组柱状图",
     "按类别对比基线和增广训练的识别准确率。",
     () => (
@@ -343,6 +350,7 @@ export const entries = [
   page(
     "histogram",
     "统计与评估",
+    "数据分布",
     "直方图",
     "按区间统计样本数。",
     () => (
@@ -354,6 +362,7 @@ export const entries = [
   page(
     "compare",
     "统计与评估",
+    "数据分布",
     "分布比较",
     "将多组原始观测值按同一组边界分桶。",
     () => (
@@ -375,6 +384,7 @@ export const entries = [
   page(
     "matrix",
     "统计与评估",
+    "分类评估",
     "混淆矩阵",
     "切换计数和百分比，检查每类样本的误判去向。",
     () => <ConfusionMatrix table={table} />,
@@ -384,6 +394,7 @@ export const entries = [
   page(
     "roc",
     "统计与评估",
+    "分类评估",
     "ROC 曲线",
     "比较不同分类阈值下的真阳性率与假阳性率。",
     () => <ROCCurve points={scores} />,
@@ -393,6 +404,7 @@ export const entries = [
   page(
     "pr",
     "统计与评估",
+    "分类评估",
     "PR 曲线",
     "对比召回率与精确率。",
     () => <PRCurve points={scores.map((p) => ({ ...p, y: 1 - (1 - p.y) * 0.65, x: 1 - p.x }))} />,
@@ -401,7 +413,8 @@ export const entries = [
   ),
   page(
     "columns",
-    "统计与评估",
+    "数据与集成",
+    "表格",
     "可拖动数据列",
     "拖动列名前的手柄调整顺序，拖动分隔线改变宽度。点击列名排序，按住 Shift 可多列排序。",
     Columns,
@@ -410,7 +423,8 @@ export const entries = [
   ),
   page(
     "table",
-    "统计与评估",
+    "数据与集成",
+    "表格",
     "表格绘图",
     "将数据列映射到横轴、纵轴和序列。",
     () => (
@@ -425,6 +439,7 @@ export const entries = [
   page(
     "model",
     "统计与评估",
+    "模型分析",
     "模型结构",
     "选择节点，查阅属性和上下游连接。",
     () => <ModelGraph nodes={nodes} edges={edges} />,
@@ -433,6 +448,7 @@ export const entries = [
   ),
   page(
     "plotly",
+    "数据与集成",
     "外部格式",
     "Plotly",
     "使用 Plotly JSON 查看验证曲线。",
@@ -443,6 +459,7 @@ export const entries = [
   ),
   page(
     "bokeh",
+    "数据与集成",
     "外部格式",
     "Bokeh",
     "在独立沙箱中载入 Bokeh 3.9 文档。",
@@ -453,6 +470,7 @@ export const entries = [
   ),
   page(
     "vega",
+    "数据与集成",
     "外部格式",
     "Vega-Lite",
     "给本地模板传入二维表格。",
@@ -463,7 +481,8 @@ export const entries = [
   ),
   page(
     "palette",
-    "视觉资产",
+    "图表",
+    "视觉资源",
     "序列色板",
     "稳定映射到同一组深浅色，切换主题查看对应颜色。",
     Colors,
@@ -473,8 +492,9 @@ export const entries = [
   page(
     "board",
     "工作台",
+    "实验管理",
     "实验比较看板",
-    "拖动标题栏或手柄时，面板和分区会自动让位。将面板拖到其他分区标题上即可移入，松手后保存布局。",
+    "在曲线上横向拖动放大，单击恢复。拖动六点手柄移动面板，拖动栏目标题移动整栏。将面板拖到其他分区标题上即可移入，松手后保存布局。",
     Board,
     "Dashboard",
     "initial={layout} runs={runs} metrics={metrics} raw={raw}",
@@ -483,6 +503,7 @@ export const entries = [
   page(
     "sections",
     "工作台",
+    "实验管理",
     "可拖动栏目",
     "拖动标题或手柄时，相邻栏目会滑开让位。单击标题折叠，按 Esc 取消拖动，聚焦手柄后可用上下方向键排序。",
     Sections,

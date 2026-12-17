@@ -43,13 +43,32 @@ test("画廊全目录与外部渲染", async ({ page }) => {
 test("图例切换与矩阵归一化", async ({ page }) => {
   await page.goto("/#metrics");
   const legend = page.locator(".chart-legend li").first();
+  await expect(legend).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await legend.click();
   await expect(legend).toHaveAttribute("aria-pressed", "false");
   await legend.press("Enter");
   await expect(legend).toHaveAttribute("aria-pressed", "true");
+  await expect(legend).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.goto("/#matrix");
   await page.getByLabel("按真实类别归一化").check();
   await expect(page.locator("tbody td").first()).toContainText("%");
+});
+test("面板标题和操作同排，拖拽手柄悬停时不高亮", async ({ page }) => {
+  await page.goto("/#board");
+  const header = page.locator(".panel-heading").first();
+  const grip = header.locator(".panel-grip");
+  const color = await grip.evaluate((el) => getComputedStyle(el).color);
+  await grip.hover();
+  await expect(grip).toHaveCSS("color", color);
+  await expect(grip).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  const centers = await header.locator(".panel-grip, h3, .panel-heading-actions").evaluateAll((items) =>
+    items.map((item) => {
+      const { y, height } = item.getBoundingClientRect();
+      return y + height / 2;
+    }),
+  );
+  expect(centers).toHaveLength(3);
+  expect(Math.max(...centers) - Math.min(...centers)).toBeLessThan(1);
 });
 test("布局恢复、撤销、全屏和设置", async ({ page }) => {
   await page.goto("/#board");
@@ -109,13 +128,33 @@ test("Vega 坐标轴跟随局部主题", async ({ page }) => {
   await page.locator('button[aria-label^="主题偏好"]').first().click();
   await expect.poll(color).not.toBe(before);
 });
+test("折叠栏目后仍可置顶、设置和在相邻位置新增分区", async ({ page }) => {
+  await page.goto("/#board");
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  await page.locator(".run-section-toggle").last().click();
+  const pin = button("置顶 资源与性能");
+  await pin.click();
+  await expect(pin).toHaveAttribute("aria-pressed", "true");
+  await expect(page.locator(".run-section-label").first()).toHaveText("资源与性能");
+  await expect(page.locator(".run-section-toggle").first()).toHaveAttribute("aria-expanded", "false");
+  await button("分区设置 资源与性能").click();
+  await expect(page.getByLabel("分区名称")).toHaveValue("资源与性能");
+  await page.keyboard.press("Escape");
+  await button("分区操作 资源与性能").click();
+  await button("在下方新增分区").click();
+  await page.getByLabel("分区名称").fill("新增栏目");
+  await button("应用").click();
+  await expect(page.locator(".run-section-label")).toHaveText(["资源与性能", "新增栏目", "训练与验证"]);
+});
+
 test("新建分区和表达式面板，保存后重新载入", async ({ page }) => {
   await page.goto("/#board");
   await page.getByRole("button", { name: "新增分区" }).click();
   const modal = page.getByRole("dialog");
   await modal.getByLabel("分区名称").fill("诊断");
   await modal.getByText("应用", { exact: true }).click();
-  await page.getByRole("button", { name: "添加面板" }).last().click();
+  await page.getByRole("button", { name: "分区操作 诊断" }).click();
+  await page.getByRole("button", { name: "添加面板" }).click();
   await modal.getByLabel("图表标题").fill("损失之差");
   await modal.getByRole("tab", { name: "表达式", exact: true }).click();
   await modal.getByLabel("计算表达式").fill('metric("train/loss") - metric("val/loss")');
@@ -214,8 +253,16 @@ test("栏目拖动、折叠和键盘重排", async ({ page }) => {
   await page.goto("/#sections");
   const heads = page.locator(".section-grip");
   await expect(heads).toHaveCount(3);
+  for (const section of await page.locator("[data-section-id]").all()) {
+    await expect(section).toHaveCSS("border-top-width", "1px");
+  }
   for (const name of ["训练损失", "分类表现", "样本分布"])
     await page.getByRole("button", { name: new RegExp("^" + name) }).click();
+  const sections = page.locator("[data-section-id]");
+  const first = (await sections.first().boundingBox())!;
+  const next = (await sections.nth(1).boundingBox())!;
+  const heading = (await sections.first().locator(".run-section-heading").boundingBox())!;
+  expect(heading.y - first.y - 1).toBeCloseTo(next.y - heading.y - heading.height, 1);
   await heads.first().dragTo(heads.nth(1));
   await expect(heads.first()).toHaveAccessibleName("拖动 分类表现");
   await heads.first().press("ArrowDown");
@@ -235,4 +282,46 @@ test("调整列宽、拖列和排序", async ({ page }) => {
   await expect(th.nth(2)).toContainText("损失");
   await page.getByRole("button", { name: "重置列" }).click();
   await expect(th.nth(1)).toContainText("损失");
+});
+
+test("分组导航覆盖全部示例，支持键盘与移动端返回", async ({ page }, info) => {
+  await page.goto("/#metrics");
+  const mobile = info.project.name === "mobile";
+  const button = (name: string) => page.getByRole("button", { name, exact: true });
+  if (mobile) await button("打开导航").click();
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  const links: string[] = [];
+  for (const label of ["图表", "统计与评估", "数据与集成", "工作台"]) {
+    if (mobile) await button(label).click();
+    else await button(label).press("ArrowDown");
+    const items = nav.getByRole("link");
+    await expect(items.first()).toBeVisible();
+    if (label === "图表") {
+      await expect(nav.getByRole("link", { name: "训练曲线" })).toHaveAttribute("aria-current", "page");
+    }
+    links.push(...(await items.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")!))));
+    if (label !== "工作台") await page.keyboard.press("Escape");
+  }
+  expect(links).toHaveLength(18);
+  expect(new Set(links).size).toBe(18);
+  await nav.getByRole("link", { name: "实验比较看板" }).click();
+  await expect(page).toHaveURL(/#board$/);
+  await expect(page.getByRole("heading", { level: 1 })).toHaveText("实验比较看板");
+});
+
+test("展厅搜索匹配分类、名称、组件名和链接标识", async ({ page }) => {
+  await page.goto("/");
+  await page.getByRole("button", { name: "查找组件" }).click();
+  const dialog = page.getByRole("dialog", { name: "查找组件" });
+  const input = dialog.getByLabel("查找组件", { exact: true }).first();
+  for (const query of ["分类评估", "混淆矩阵", "ConfusionMatrix", "matrix"]) {
+    await input.fill(query);
+    await expect(dialog.getByRole("link", { name: /混淆矩阵/ })).toBeVisible();
+  }
+  await input.fill("不存在的组件");
+  await expect(dialog.getByRole("status")).toHaveText("没有匹配的组件");
+  await input.fill("ModelGraph");
+  await input.press("Enter");
+  await expect(page).toHaveURL(/#model$/);
+  await expect(dialog).toBeHidden();
 });

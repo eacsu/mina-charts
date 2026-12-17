@@ -15,6 +15,7 @@ import { PanelLoading } from "../panel-loading.js";
 import { runColor } from "./colors.js";
 import { PanelHeading, type PanelGrip } from "./heading.js";
 import { panelTitle, type ChartSettings, type Metric, type VisualPanel } from "./model.js";
+import { RangeZoom, useRangeZoom, visibleRows, ZoomReset } from "./range-zoom.js";
 import { NearestCurveMarker } from "./nearest-curve-marker.js";
 
 function tooltipCoordinate(value: number) {
@@ -91,6 +92,10 @@ export function MetricChart({
     );
     return { ...chart, nonPositive };
   }, [hidden, metric, settings.axis, settings.smoothing, settings.smoothingMethod, settings.logarithmic]);
+  const { range, setRange } = useRangeZoom(
+    JSON.stringify([panel.id, panel.metric, settings.axis, settings.axisField, settings.xMin, settings.xMax]),
+  );
+  const rows = useMemo(() => visibleRows(projected.rows, "step", range), [projected.rows, range]);
   const seriesOwners = new Map(metric?.series.map((series) => [series.id, series.runId]));
   const availableSeries = new Set(projected.lines.map((line) => line.series.id));
   // Recharts orders integer SVG layers. A stable layer per series restores the original overlap on leave.
@@ -120,7 +125,9 @@ export function MetricChart({
       : Number(value.toPrecision(5)).toString();
   return (
     <article className={`native-metric-panel${fullscreen ? " is-fullscreen" : ""}`} data-panel-id={panel.id}>
-      <PanelHeading title={title} grip={grip} actions={actions} />
+      <PanelHeading title={title} grip={grip} actions={actions}>
+        {range && <ZoomReset reset={() => setRange(undefined)} />}
+      </PanelHeading>
       {projected.rows.length || (hidden.size > 0 && settings.legend !== "none") ? (
         <div className={`chart-content legend-${settings.legend ?? "none"}`}>
           {settings.legend && settings.legend !== "none" && (
@@ -146,7 +153,7 @@ export function MetricChart({
           >
             <ResponsiveContainer width="100%" height="100%">
               <LineChart
-                data={projected.rows}
+                data={rows}
                 margin={{ top: 8, right: 8, bottom: embedded ? 4 : 12, left: 0 }}
                 syncId={syncId}
                 syncMethod="value"
@@ -155,7 +162,7 @@ export function MetricChart({
                 <XAxis
                   dataKey="step"
                   type="number"
-                  domain={[settings.xMin ?? "dataMin", settings.xMax ?? "dataMax"]}
+                  domain={range ?? [settings.xMin ?? "dataMin", settings.xMax ?? "dataMax"]}
                   allowDataOverflow
                   label={
                     axisTitle
@@ -266,9 +273,9 @@ export function MetricChart({
                     </Fragment>
                   );
                 })}
-                <ZIndexLayer zIndex={highlightLayer + 2}>
+                <ZIndexLayer zIndex={Math.max(3000, highlightLayer + 2)}>
                   <NearestCurveMarker
-                    rows={projected.rows}
+                    rows={rows}
                     xKey="step"
                     curves={projected.lines.flatMap((line) => {
                       const color = runColor(seriesOwners.get(line.series.id) ?? line.series.id);
@@ -278,6 +285,7 @@ export function MetricChart({
                         : [curve];
                     })}
                   />
+                  <RangeZoom rows={rows} xKey="step" setRange={setRange} />
                 </ZIndexLayer>
               </LineChart>
             </ResponsiveContainer>

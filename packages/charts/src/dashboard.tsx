@@ -1,4 +1,6 @@
 import { useState, useMemo, useId, type ReactNode } from "react";
+import { Button, IconButton, Popover } from "@eacsu/mina-ui";
+import { VisualIcon } from "./charts/icon.js";
 import { DataContext, type DashboardData } from "./panel-data.js";
 import { ChartCard, type PanelAction } from "./charts/card.js";
 import { PanelHeading } from "./charts/heading.js";
@@ -64,6 +66,8 @@ export function Dashboard({
   const [search, setSearch] = useState("");
   const [dialog, setDialog] = useState<Dialog>();
   const [section, setSection] = useState<Section>();
+  const [sectionMenu, setSectionMenu] = useState<string>();
+  const [insertAt, setInsertAt] = useState<number>();
   const [editDefaults, setEditDefaults] = useState(false);
   const [full, setFull] = useState<string>();
   const [error, setError] = useState("");
@@ -183,6 +187,10 @@ export function Dashboard({
       />
     );
   }
+  function newSection(near?: Section, after = false) {
+    setInsertAt(near ? sections.indexOf(near) + Number(after) : sections.length);
+    setSection({ id: nextId(), title: "新分区", pinned: near?.pinned });
+  }
   function nextId() {
     return uid + Date.now().toString(36);
   }
@@ -217,7 +225,7 @@ export function Dashboard({
             onChange={(e) => setSearch(e.target.value)}
           />
           <button onClick={() => setEditDefaults(true)}>全局设置</button>
-          <button onClick={() => setSection({ id: nextId(), title: "新分区" })}>新增分区</button>
+          <button onClick={() => newSection()}>新增分区</button>
           <button
             disabled={!past.length}
             onClick={() =>
@@ -257,22 +265,74 @@ export function Dashboard({
                         controls={controls}
                         onToggle={() => modify({ ...s, collapsed: !s.collapsed })}
                       >
-                        <button aria-pressed={!!s.pinned} onClick={() => modify({ ...s, pinned: !s.pinned })}>
-                          {s.pinned ? "取消置顶" : "置顶"}
-                        </button>
-                        <button onClick={() => setSection(s)}>分区设置</button>
-                        <button
-                          disabled={!metrics.length}
-                          onClick={() =>
-                            setDialog({
-                              action: "settings",
-                              panel: { id: nextId(), metric: metrics[0], group: s.id, options: {} },
-                              data: [],
-                            })
-                          }
-                        >
-                          添加面板
-                        </button>
+                        <div className="section-actions">
+                          <IconButton
+                            label={`置顶 ${s.title}`}
+                            title={s.pinned ? "取消置顶" : "置顶分区"}
+                            aria-pressed={!!s.pinned}
+                            onClick={() => modify({ ...s, pinned: !s.pinned })}
+                          >
+                            <VisualIcon name="pin" />
+                          </IconButton>
+                          <IconButton
+                            label={`分区设置 ${s.title}`}
+                            title="分区设置"
+                            onClick={() => setSection(s)}
+                          >
+                            <VisualIcon name="settings" />
+                          </IconButton>
+                          <Popover
+                            label={`分区操作 ${s.title}`}
+                            align="end"
+                            open={sectionMenu === s.id}
+                            onOpenChange={(open) => setSectionMenu(open ? s.id : undefined)}
+                            trigger={
+                              <IconButton label={`分区操作 ${s.title}`} title="更多操作">
+                                <VisualIcon name="more" />
+                              </IconButton>
+                            }
+                          >
+                            <div className="panel-menu" onClick={() => setSectionMenu(undefined)}>
+                              <Button
+                                variant="ghost"
+                                disabled={!metrics.length}
+                                onClick={() =>
+                                  setDialog({
+                                    action: "settings",
+                                    panel: {
+                                      id: nextId(),
+                                      metric: metrics[0],
+                                      group: s.id,
+                                      options: {},
+                                    },
+                                    data: [],
+                                  })
+                                }
+                              >
+                                添加面板
+                              </Button>
+                              <Button variant="ghost" onClick={() => setSection(s)}>
+                                重命名分区
+                              </Button>
+                              <Button variant="ghost" onClick={() => modify({ ...s, sort: !s.sort })}>
+                                {s.sort ? "取消名称排序" : "按名称排序面板"}
+                              </Button>
+                              <Button variant="ghost" onClick={() => newSection(s)}>
+                                在上方新增分区
+                              </Button>
+                              <Button variant="ghost" onClick={() => newSection(s, true)}>
+                                在下方新增分区
+                              </Button>
+                              <Button
+                                variant="ghost"
+                                disabled={!!ids(s.id).length}
+                                onClick={() => setSection(s)}
+                              >
+                                删除空分区
+                              </Button>
+                            </div>
+                          </Popover>
+                        </div>
                       </SectionHeading>
                       {!s.collapsed && (
                         <div
@@ -327,7 +387,11 @@ export function Dashboard({
                 event.preventDefault();
                 if (!section.title.trim()) return;
                 if (sections.some((s) => s.id === section.id)) modify(section);
-                else edit({ sections: [...sections, section] });
+                else {
+                  const next = sections.slice();
+                  next.splice(insertAt ?? next.length, 0, section);
+                  edit({ sections: next });
+                }
                 setSection(undefined);
               }}
             >

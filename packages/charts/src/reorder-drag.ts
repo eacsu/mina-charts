@@ -63,7 +63,6 @@ export function useReorderDrag<T>(
   });
   const root = `[data-${kind}-scope]`;
   const selector = kind === "panel" ? "[data-panel-card]" : "[data-section-id]";
-  const heading = kind === "panel" ? ".panel-heading" : ".run-section-heading";
   useEffect(
     () => () => {
       active.current?.dispose();
@@ -157,12 +156,9 @@ export function useReorderDrag<T>(
     },
     onPointerDown(event) {
       const node = event.target as Element;
-      // Keep touch scrolling over plots and leave custom panel bodies to the host.
-      const area =
-        kind === "panel" && event.pointerType === "mouse"
-          ? ".panel-heading, [data-panel-drag-body]"
-          : heading;
-      const handle = node.closest<HTMLElement>(area);
+      // Panel grips already start their own drag. Only sections delegate to the heading.
+      if (kind === "panel") return;
+      const handle = node.closest<HTMLElement>(".run-section-heading");
       if (!handle || handle.closest(root) !== event.currentTarget) return;
       if (
         node.closest(
@@ -171,7 +167,7 @@ export function useReorderDrag<T>(
       )
         return;
       const item = handle.closest<HTMLElement>(selector);
-      const id = kind === "panel" ? item?.dataset.panelCard : item?.dataset.sectionId;
+      const id = item?.dataset.sectionId;
       if (id !== undefined) start(event, id, node.closest<HTMLElement>(".run-section-toggle") ?? handle);
     },
     onPointerMove(event) {

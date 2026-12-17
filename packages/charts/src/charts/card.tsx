@@ -240,7 +240,6 @@ export function ChartCard<T extends VisualPanel>({
       ref={host}
       className={`chart-shell${fullscreen ? " chart-shell-full" : ""}`}
       data-panel-card={grip ? panel.id : undefined}
-      data-panel-drag-body={grip ? "" : undefined}
       data-panel-drop={dropEdge}
     >
       <MetricChart

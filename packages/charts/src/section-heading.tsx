@@ -25,7 +25,7 @@ export function SectionHeading({
         type="button"
         className="icon-button section-grip"
         aria-label={`拖动 ${title}`}
-        title="拖动或用上下方向键排序"
+        aria-keyshortcuts="ArrowUp ArrowDown"
       >
         <VisualIcon name="grip" size={20} />
       </button>
