@@ -9,7 +9,7 @@ export function orderedPanelIds(ids: string[], saved: string[] = []) {
   return [...new Set([...(Array.isArray(saved) ? saved : []), ...ids])];
 }
 
-export function orderPanels(panels: VisualPanel[], saved?: string[]) {
+export function orderPanels<T extends VisualPanel>(panels: T[], saved?: string[]) {
   if (!Array.isArray(saved) || !saved.length) return panels;
   const byId = new Map(panels.map((panel) => [panel.id, panel]));
   return orderedPanelIds([...byId.keys()], saved).flatMap((id) => {

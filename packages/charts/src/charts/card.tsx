@@ -1,4 +1,5 @@
-import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { Button, IconButton, Popover } from "@eacsu/mina-ui";
+import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import type { Run } from "../charts/data.js";
 import { usePanelData } from "../panel-data.js";
 import { makeMetric, panelRuns, type RawSeries } from "./data.js";
@@ -37,7 +38,7 @@ const menuItems: readonly [PanelAction, string, VisualIconName][] = [
   ["remove", "删除面板", "remove"],
 ];
 
-export function ChartCard({
+export function ChartCard<T extends VisualPanel>({
   panel,
   runs,
   defaults,
@@ -52,18 +53,24 @@ export function ChartCard({
 }: {
   external?: boolean;
   syncGroup?: string;
-  panel: VisualPanel;
+  panel: T;
   runs: Run[];
   defaults: ChartDefaults;
   fixed?: RawSeries[];
   fullscreen?: boolean;
-  onAction?: (action: PanelAction, panel: VisualPanel, raw: RawSeries[]) => void;
+  onAction?: (action: PanelAction, panel: T, raw: RawSeries[]) => void;
   onError: (error: string) => void;
   grip?: PanelGrip;
   dropEdge?: "before" | "after";
 }) {
-  const settings = useMemo(() => resolveChartSettings(defaults, panel.options), [defaults, panel.options]);
-  const chosenRuns = useMemo(() => panelRuns(runs, settings.maxRuns), [runs, settings.maxRuns]);
+  const settings = useMemo(
+    () => resolveChartSettings(defaults, panel.options),
+    [defaults, panel.options],
+  );
+  const chosenRuns = useMemo(
+    () => panelRuns(runs, settings.maxRuns),
+    [runs, settings.maxRuns],
+  );
   const host = useRef<HTMLDivElement>(null);
   const nearViewport = useRef(true);
   const [activated, setActivated] = useState(false);
@@ -95,11 +102,9 @@ export function ChartCard({
     [panel, chosenRuns, raw, settings],
   );
   const title = panelTitle(panel);
-  const menu = useRef<HTMLDivElement>(null);
-  const menuId = useId();
-  const button = useRef<HTMLButtonElement>(null);
+  const [menuOpen, setMenuOpen] = useState(false);
   function select(action: PanelAction) {
-    menu.current?.hidePopover();
+    setMenuOpen(false);
     const data = action === "analysis" && raw.length ? metricInputs() : raw;
     onAction?.(action, panel, data);
   }
@@ -109,10 +114,16 @@ export function ChartCard({
     return raw.filter((series) => sources.has(series.metric));
   }
   async function download(format: "csv" | "svg" | "png") {
-    menu.current?.hidePopover();
+    setMenuOpen(false);
     try {
       if (host.current)
-        await exportChart(format, title, host.current, format === "csv" ? metricInputs() : raw, chosenRuns);
+        await exportChart(
+          format,
+          title,
+          host.current,
+          format === "csv" ? metricInputs() : raw,
+          chosenRuns,
+        );
     } catch (cause) {
       onError((cause as Error).message);
     }
@@ -148,74 +159,80 @@ export function ChartCard({
       >
         <VisualIcon name="settings" />
       </button>
-      <button
-        type="button"
-        ref={button}
-        popoverTarget={menuId}
-        title="更多操作"
-        aria-label={"更多操作 " + title}
-        onClick={(event) => {
-          const anchor = event.currentTarget.getBoundingClientRect();
-          const popup = menu.current;
-          if (!popup) return;
-          popup.style.top =
-            Math.min(anchor.bottom + 4, window.innerHeight - Math.min(428, window.innerHeight - 12)) + "px";
-          popup.style.right = Math.max(8, window.innerWidth - anchor.right) + "px";
-        }}
+      <Popover
+        label={"面板操作 " + title}
+        align="end"
+        open={menuOpen}
+        onOpenChange={setMenuOpen}
+        trigger={
+          <IconButton label={"更多操作 " + title} title="更多操作">
+            <VisualIcon name="more" />
+          </IconButton>
+        }
       >
-        <VisualIcon name="more" />
-      </button>
-      <div
-        popover="auto"
-        ref={menu}
-        id={menuId}
-        className="panel-menu"
-        aria-label={"面板操作 " + title}
-        onToggle={(event) => {
-          if (event.newState === "open") menu.current?.querySelector("button")?.focus();
-        }}
-        onKeyDown={(event) => {
-          if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key)) return;
-          const items = [...event.currentTarget.querySelectorAll<HTMLElement>("button, summary")].filter(
-            (node) => node.getClientRects().length,
-          );
-          if (!items.length) return;
-          const position = items.indexOf(document.activeElement as HTMLElement);
-          const next =
-            event.key === "Home"
-              ? 0
-              : event.key === "End"
-                ? items.length - 1
-                : (position + (event.key === "ArrowDown" ? 1 : -1) + items.length) % items.length;
-          event.preventDefault();
-          items[next]?.focus();
-        }}
-      >
-        {menuItems.slice(0, external ? 3 : 1).map(([action, label, icon]) => (
-          <button type="button" key={action} onClick={() => select(action)}>
-            <VisualIcon name={icon} />
-            {label}
-          </button>
-        ))}
-        <details className="panel-download">
-          <summary>
-            <VisualIcon name="download" />
-            下载
-            <VisualIcon name="chevron" size={14} />
-          </summary>
-          {(["csv", "svg", "png"] as const).map((format) => (
-            <button type="button" key={format} disabled={loading} onClick={() => void download(format)}>
-              {format.toUpperCase()}
-            </button>
+        <div
+          className="panel-menu"
+          onKeyDown={(event) => {
+            if (!["ArrowDown", "ArrowUp", "Home", "End"].includes(event.key))
+              return;
+            const items = [
+              ...event.currentTarget.querySelectorAll<HTMLElement>(
+                "button, summary",
+              ),
+            ].filter((node) => node.getClientRects().length);
+            if (!items.length) return;
+            const position = items.indexOf(
+              document.activeElement as HTMLElement,
+            );
+            const next =
+              event.key === "Home"
+                ? 0
+                : event.key === "End"
+                  ? items.length - 1
+                  : (position +
+                      (event.key === "ArrowDown" ? 1 : -1) +
+                      items.length) %
+                    items.length;
+            event.preventDefault();
+            items[next]?.focus();
+          }}
+        >
+          {menuItems.slice(0, external ? 3 : 1).map(([action, label, icon]) => (
+            <Button variant="ghost" key={action} onClick={() => select(action)}>
+              <VisualIcon name={icon} />
+              {label}
+            </Button>
           ))}
-        </details>
-        {menuItems.slice(external ? 3 : 4).map(([action, label, icon]) => (
-          <button type="button" key={action} data-action={action} onClick={() => select(action)}>
-            <VisualIcon name={icon} />
-            {label}
-          </button>
-        ))}
-      </div>
+          <details className="panel-download">
+            <summary>
+              <VisualIcon name="download" />
+              下载
+              <VisualIcon name="chevron" size={14} />
+            </summary>
+            {(["csv", "svg", "png"] as const).map((format) => (
+              <Button
+                variant="ghost"
+                key={format}
+                disabled={loading}
+                onClick={() => void download(format)}
+              >
+                {format.toUpperCase()}
+              </Button>
+            ))}
+          </details>
+          {menuItems.slice(external ? 3 : 4).map(([action, label, icon]) => (
+            <Button
+              variant="ghost"
+              key={action}
+              data-action={action}
+              onClick={() => select(action)}
+            >
+              <VisualIcon name={icon} />
+              {label}
+            </Button>
+          ))}
+        </div>
+      </Popover>
     </div>
   );
   return (
@@ -233,7 +250,11 @@ export function ChartCard({
         loading={loading}
         actions={actions}
         grip={grip}
-        syncId={fullscreen ? undefined : syncGroup + "-" + chartRangeKey(settings.axis, settings.axisField)}
+        syncId={
+          fullscreen
+            ? undefined
+            : syncGroup + "-" + chartRangeKey(settings.axis, settings.axisField)
+        }
         fullscreen={fullscreen}
       />
       {error && (

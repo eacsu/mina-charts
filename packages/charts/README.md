@@ -1,6 +1,6 @@
 # @eacsu/mina-charts
 
-适用于 React 19 的二维图表、实验看板和模型图。提供 ESM、TypeScript 声明及独立样式表。未发布时可以通过 `pnpm add /本地路径/eacsu-mina-charts-0.1.0-alpha.2.tgz` 安装。
+适用于 React 19 的二维图表、实验看板和模型图。提供 ESM、TypeScript 声明及独立样式表。未发布时可以通过 `pnpm add /本地路径/eacsu-mina-charts-0.1.0-alpha.3.tgz` 安装。
 
 ## 基本绘图
 

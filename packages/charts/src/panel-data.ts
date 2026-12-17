@@ -6,6 +6,10 @@ export interface DashboardData {
   raw?: RawSeries[];
   queue?: SeriesQueue;
   revision?: number;
+  /** Host key for distinguishing runs from different datasets. Defaults to the run ID. */
+  sourceKey?: (run: Run) => string;
+  /** A source revision changes when its history is replaced. */
+  revisionForRun?: (run: Run) => number;
   refresh?: number;
 }
 export const DataContext = createContext<DashboardData>({});
@@ -18,7 +22,7 @@ export function usePanelData(
   enabled = true,
   priority = visible,
 ) {
-  const { raw, queue, revision = 0, refresh } = useContext(DataContext);
+  const { raw, queue, revision = 0, sourceKey, revisionForRun, refresh } = useContext(DataContext);
   let metrics: string[] = [];
   let error = "";
   try {
@@ -27,7 +31,9 @@ export function usePanelData(
     error = String(e);
   }
   const request = JSON.stringify(
-    runs.flatMap((run) => metrics.map((metric) => ({ source: run.id, metric, revision }))),
+    runs.flatMap((run) => metrics.map((metric) => ({
+      runId: run.id, source: sourceKey?.(run) ?? run.id, metric, revision: revisionForRun?.(run) ?? revision,
+    }))),
   );
   const values = fixed ?? raw;
   const [state, setState] = useState<{
@@ -39,10 +45,10 @@ export function usePanelData(
   useEffect(() => {
     if (!enabled || !queue || values) return;
     const controller = new AbortController();
-    const requests: Parameters<SeriesQueue["read"]>[0][] = JSON.parse(request);
+    const requests: (Parameters<SeriesQueue["read"]>[0] & { runId: string })[] = JSON.parse(request);
     void Promise.allSettled(
       requests.map(async (item) => ({
-        run_id: item.source,
+        run_id: item.runId,
         metric: item.metric,
         points: await queue.read(item, controller.signal, priority()),
       })),
