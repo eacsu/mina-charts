@@ -16,6 +16,7 @@ import {
 } from "recharts";
 import { runColor } from "./charts/colors.js";
 import { barHoverCursor, lineStrokeWidth } from "./charts/appearance.js";
+import { RangeZoom, useRangeZoom, visibleRows, ZoomReset } from "./charts/range-zoom.js";
 import { NearestCurveMarker } from "./charts/nearest-curve-marker.js";
 import { asObject, number, type TableData, type VisualDefinition } from "./run-visual-data.js";
 
@@ -137,6 +138,7 @@ function fieldIndex(table: TableData, field: string | undefined, fallback: strin
 
 export function TableChart({ table, definition }: { table: TableData; definition: VisualDefinition }) {
   const spec = definition.spec;
+  const { range, setRange } = useRangeZoom(JSON.stringify([spec, definition.fields]));
   if (/confusion_matrix/.test(spec)) return <ConfusionMatrix table={table} definition={definition} />;
   const { fields } = definition;
   const bar = /\/bar\/|feature_importances|class_proportions|\/metrics\//.test(spec);
@@ -196,6 +198,8 @@ export function TableChart({ table, definition }: { table: TableData; definition
   const axis = (
     <XAxis
       type={category}
+      domain={range}
+      allowDataOverflow={!!range}
       dataKey="x"
       name={xTitle || table.columns[xIndex]}
       height={xTitle ? 38 : undefined}
@@ -213,6 +217,7 @@ export function TableChart({ table, definition }: { table: TableData; definition
       {axis}
       <YAxis
         type="number"
+        domain={range ? ["auto", "auto"] : undefined}
         dataKey={scatter ? "y" : undefined}
         width={yTitle ? 48 : undefined}
         label={
@@ -240,8 +245,10 @@ export function TableChart({ table, definition }: { table: TableData; definition
   const projected = [...lines.values()].sort((a, b) =>
     typeof a.x === "number" && typeof b.x === "number" ? a.x - b.x : 0,
   );
+  const rows = visibleRows(projected, "x", range);
   return (
     <div className="run-visual-plot">
+      {range && <ZoomReset reset={() => setRange(undefined)} />}
       <ResponsiveContainer width="100%" height="100%">
         {bar ? (
           <BarChart data={points}>
@@ -267,12 +274,12 @@ export function TableChart({ table, definition }: { table: TableData; definition
             ))}
           </ScatterChart>
         ) : (
-          <LineChart data={projected}>
+          <LineChart data={rows}>
             {common}
             {names.some(Boolean) && <Legend />}
             {names.map((name, index) => {
               const dataKey = "line-" + index;
-              const singlePoint = projected.filter((row) => typeof row[dataKey] === "number").length === 1;
+              const singlePoint = rows.filter((row) => typeof row[dataKey] === "number").length === 1;
               return (
                 <Line
                   key={name}
@@ -287,12 +294,13 @@ export function TableChart({ table, definition }: { table: TableData; definition
                 />
               );
             })}
-            <ZIndexLayer zIndex={100}>
+            <ZIndexLayer zIndex={3000}>
               <NearestCurveMarker
-                rows={projected}
+                rows={rows}
                 xKey="x"
                 curves={names.map((name, index) => ({ key: "line-" + index, color: runColor(name) }))}
               />
+              <RangeZoom rows={rows} xKey="x" setRange={setRange} />
             </ZIndexLayer>
           </LineChart>
         )}

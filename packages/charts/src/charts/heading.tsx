@@ -29,18 +29,17 @@ export function PanelHeading({
           {...grip}
           className="icon-button panel-grip"
           type="button"
-          title="拖动或用方向键排序"
           aria-label={`调整面板顺序 ${title}`}
           aria-keyshortcuts="ArrowUp ArrowDown ArrowLeft ArrowRight"
         >
           <VisualIcon name="grip" />
         </button>
+        <h3 title={title}>{title}</h3>
         <div className="panel-heading-actions">
           {children}
           {actions}
         </div>
       </div>
-      <h3 title={title}>{title}</h3>
     </header>
   );
 }

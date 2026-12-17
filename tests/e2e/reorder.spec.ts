@@ -21,6 +21,11 @@ async function hold(page: Page, handle: Locator) {
   await page.mouse.down();
 }
 
+async function expectPlainGrip(grip: Locator, color: string) {
+  await expect(grip).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
+  await expect(grip).toHaveCSS("color", color);
+}
+
 const markers = ".mc-drag-slot, [data-panel-drop], [data-section-drop], [data-panel-append]";
 
 test("拖动面板时实时让位和回退，松手后只保存一次", async ({ page }) => {
@@ -30,11 +35,14 @@ test("拖动面板时实时让位和回退，松手后只保存一次", async ({
   const from = await center(grips.first());
   const to = await center(grips.nth(1));
   const neighbor = await cards.nth(1).boundingBox();
+  const color = await grips.first().evaluate((el) => getComputedStyle(el).color);
   await hold(page, grips.first());
+  await expectPlainGrip(grips.first(), color);
   await page.mouse.move(to.x, to.y, { steps: 6 });
   const lifted = page.locator("[data-mc-lifted]");
   await expect(lifted).toHaveAttribute("data-panel-card", "train/loss");
   await expect(lifted).toHaveCSS("position", "fixed");
+  await expectPlainGrip(lifted.locator(".panel-grip"), color);
   await expect(lifted).not.toHaveCSS("box-shadow", "none");
   await expect(page.locator(markers)).toHaveCount(0);
   await expect.poll(() => cards.nth(1).boundingBox()).toEqual(original);
@@ -57,14 +65,29 @@ test("拖动面板时实时让位和回退，松手后只保存一次", async ({
   await expect(cards.first()).toHaveAttribute("data-panel-card", "train/loss");
 });
 
-test("从曲线图起拖，靠近滚动边缘后可跨栏追加面板", async ({ page }) => {
+test("面板顶部紧凑，拖动标题不会移动卡片", async ({ page }) => {
+  const cards = await openBoard(page);
+  await expect(cards.first()).toHaveCSS("padding-top", "4px");
+  const title = cards.first().locator(".panel-heading h3");
+  await expect(title).not.toHaveCSS("cursor", "grab");
+  await hold(page, title);
+  const to = await center(cards.nth(1));
+  await page.mouse.move(to.x, to.y, { steps: 5 });
+  await expect(page.locator("[data-mc-lifted]")).toHaveCount(0);
+  await page.mouse.up();
+  await expect(cards.first()).toHaveAttribute("data-panel-card", "train/loss");
+});
+
+test("从面板手柄起拖，靠近滚动边缘后可跨栏追加面板", async ({ page }) => {
   const cards = await openBoard(page);
   const header = page.locator('[data-section-id="efficiency"] .run-section-heading');
-  const plot = cards.first().locator(".native-metric-plot");
-  const { x } = await center(plot);
+  const grip = cards.first().locator(".panel-grip");
+  const { x } = await center(grip);
   const height = page.viewportSize()!.height;
-  await hold(page, plot);
+  const color = await cards.first().locator(".panel-grip").evaluate((el) => getComputedStyle(el).color);
+  await hold(page, grip);
   await page.mouse.move(x, height - 5, { steps: 5 });
+  await expectPlainGrip(page.locator("[data-mc-lifted] .panel-grip"), color);
   await expect.poll(async () => (await center(header)).y).toBeLessThan(height - 100);
   await page.mouse.move(x, height - 150);
   const point = await center(header);
@@ -102,19 +125,19 @@ test("拖动展开的栏目时整栏悬起，Esc 取消，松手排序不触发�
 test.describe("触摸屏", () => {
   test.use({ hasTouch: true });
 
-  test("标题拖动支持触控，系统取消后清理占位", async ({ page }) => {
+  test("手柄拖动支持触控，系统取消后清理占位", async ({ page }) => {
     const cards = await openBoard(page);
     const session = await page.context().newCDPSession(page);
-    const titles = page.locator(".panel-heading h3");
-    const from = await center(titles.first());
-    const to = await center(titles.nth(1));
+    const grips = page.locator(".panel-grip");
+    const from = await center(grips.first());
+    const to = await center(grips.nth(1));
     for (const type of ["touchCancel", "touchEnd"] as const) {
       await session.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [from] });
       await session.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [to] });
-      await expect.poll(() => center(titles.nth(1))).toEqual(from);
+      await expect.poll(() => center(grips.nth(1))).toEqual(from);
       await session.send("Input.dispatchTouchEvent", { type, touchPoints: [] });
       await expect(page.locator("[data-mc-lifted]")).toHaveCount(0);
-      await expect.poll(() => center(titles.nth(1))).toEqual(to);
+      await expect.poll(() => center(grips.nth(1))).toEqual(to);
       await expect(cards.first()).toHaveAttribute(
         "data-panel-card",
         type === "touchEnd" ? "val/loss" : "train/loss",
@@ -149,8 +172,12 @@ test("看板整栏滑动时相邻栏目连同面板一起上移", async ({ page 
   await page.locator(".gallery").evaluate((el) => (el.scrollTop = 180));
   const first = await center(sections.first().locator(".section-grip"));
   const next = await center(sections.nth(1).locator(".section-grip"));
-  await hold(page, sections.first().locator(".section-grip"));
+  const grip = sections.first().locator(".section-grip");
+  const color = await grip.evaluate((el) => getComputedStyle(el).color);
+  await hold(page, grip);
+  await expectPlainGrip(grip, color);
   await page.mouse.move(first.x, (first.y + next.y) / 2 + 20, { steps: 5 });
+  await expectPlainGrip(page.locator("[data-mc-lifted] .section-grip"), color);
   await expect
     .poll(async () => (await center(sections.nth(1).locator(".section-grip"))).y)
     .toBeCloseTo(first.y, 1);

@@ -245,8 +245,8 @@
     padding: 6px 8px;
     white-space: nowrap;
   }
-  & :is(button, summary):hover:not(:disabled),
-  & [aria-pressed="true"] {
+  & :is(button, summary):hover:not(:disabled, .panel-grip, .section-grip),
+  & button[aria-pressed="true"] {
     background: color-mix(in srgb, var(--mc-accent) 18%, transparent);
   }
   & button:disabled {
@@ -295,8 +295,42 @@
   gap: 14px;
 }
 .run-section-heading {
-  margin: 0 0 10px;
   font-size: 13px;
+}
+.run-section-heading:not(:last-child) {
+  margin-bottom: 10px;
+}
+.section-actions {
+  display: flex;
+  gap: 6px;
+  margin-left: auto;
+}
+.mc-board .section-actions button {
+  width: 36px;
+  height: 36px;
+  color: var(--mc-text-secondary);
+}
+.mc-board .run-section-toggle {
+  max-width: 100%;
+}
+.run-section-toggle svg,
+.run-section-count {
+  flex: none;
+}
+.run-section-label {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.run-section-count {
+  display: inline-grid;
+  place-items: center;
+  min-width: 22px;
+  min-height: 22px;
+  padding-inline: 4px;
+  box-sizing: border-box;
+  border-radius: var(--mc-av-radius-sm);
+  background: color-mix(in srgb, var(--mc-border) 40%, transparent);
+  font-weight: 400;
 }
 .run-section-toggle[aria-expanded="true"] svg,
 .section-page button:last-child svg {
@@ -309,17 +343,18 @@
 }
 .section-grip,
 .panel-grip {
+  -webkit-tap-highlight-color: transparent;
   touch-action: none;
   cursor: grab !important;
   color: var(--mc-text-secondary) !important;
 }
 .chart-shell {
-  padding: 13px;
+  padding: 4px 13px 13px;
   border: 1px solid var(--mc-border);
   border-radius: 8px;
 }
 .panel-control-row {
-  justify-content: space-between;
+  flex-wrap: nowrap;
 }
 .panel-menu {
   min-inline-size: 184px;
@@ -364,8 +399,9 @@
   --mc-height: 55dvh;
 }
 @media (max-width: 640px) {
-  .run-section-heading h3 {
-    flex-basis: 68%;
+  .run-section-heading .section-page {
+    order: 1;
+    flex-basis: 100%;
   }
   .mc-board {
     font-size: 13px;
@@ -480,10 +516,9 @@
 
 .mc-board [data-section-id] {
   display: flow-root;
-  margin-top: 16px;
-}
-[data-panel-drag-body] {
-  user-select: none;
+  margin-top: 8px;
+  border-top: 1px solid color-mix(in srgb, var(--mc-border) 70%, transparent);
+  padding-top: 8px;
 }
 [data-mc-lifted] .recharts-surface:focus {
   outline: none;
@@ -494,15 +529,10 @@
 .mc-board:has([data-mc-lifted]) .recharts-tooltip-wrapper {
   display: none;
 }
-.mc-board :is(.panel-heading, .run-section-heading, .run-section-toggle) {
+.mc-board :is(.run-section-heading, .run-section-toggle) {
   cursor: grab;
   touch-action: none;
   user-select: none;
-}
-.mc-board :is(.panel-heading, .run-section-heading):hover :is(.section-grip, .panel-grip),
-.mc-board [data-mc-lifted] :is(.section-grip, .panel-grip) {
-  background: color-mix(in srgb, var(--mc-accent) 24%, transparent);
-  color: var(--mc-accent-strong) !important;
 }
 .mc-board:has([data-mc-lifted]),
 .mc-board:has([data-mc-lifted]) * {
@@ -525,7 +555,6 @@
   transform-origin: top left;
   transform: translate3d(var(--mc-drag-offset), 0) scale(var(--mc-drag-scale));
   background: var(--mc-surface);
-  outline: 1px solid var(--mc-accent-strong);
   border-radius: 8px;
   box-shadow:
     0 16px 36px #0003,
@@ -535,7 +564,6 @@
   box-shadow:
     0 0 0 9px var(--mc-surface),
     0 18px 44px #0004;
-  outline-offset: 8px;
 }
 
 .mc-panel-tabs .mi-tab-list {
@@ -569,3 +597,37 @@
 .mc-panel-form p, .mc-panel-feedback p { margin: 0; }
 .mc-panel-feedback { min-height: 1lh; flex: 1 1 10ch; }
 .mc-panel-preview { min-width: 0; }
+
+.chart-zoom-target {
+  cursor: crosshair;
+  pointer-events: all;
+  user-select: none;
+}
+.recharts-wrapper:has(.chart-zoom-selection) :is(.recharts-tooltip-wrapper, .recharts-tooltip-cursor, [data-nearest-curve-marker]) {
+  display: none;
+}
+.native-metric-panel > header:not(.panel-heading) {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.chart-zoom-reset {
+  display: inline-flex;
+  align-items: center;
+  padding: 5px;
+  color: var(--mc-text-secondary);
+  background: transparent;
+  border: none;
+  cursor: pointer;
+  margin-inline-start: auto;
+}
+.run-visual-plot {
+  position: relative;
+}
+.run-visual-plot > .chart-zoom-reset {
+  position: absolute;
+  top: 0;
+  right: 0;
+  z-index: 1;
+  background: var(--mc-bg-primary);
+}
