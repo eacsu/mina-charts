@@ -166,6 +166,6 @@ export function makeMetric(
   return result;
 }
 
-export function panelRuns(runs: Run[], maxRuns?: number) {
+export function panelRuns<T extends Run>(runs: T[], maxRuns?: number) {
   return maxRuns ? runs.slice(0, maxRuns) : runs;
 }

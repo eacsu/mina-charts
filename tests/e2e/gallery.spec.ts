@@ -84,7 +84,7 @@ test("原始数据与图像导出", async ({ page }) => {
   for (const format of ["CSV", "SVG", "PNG"]) {
     await page.getByLabel("更多操作 train/loss").click();
     const button = page.getByRole("button", { name: format, exact: true });
-    if (!(await button.isVisible())) await page.locator(".panel-menu:popover-open summary").click();
+    if (!(await button.isVisible())) await page.locator("[data-state=open].mi-popover .panel-download summary").click();
     const download = page.waitForEvent("download", { timeout: 6000 });
     await button.click();
     expect((await download).suggestedFilename()).toContain(format.toLowerCase());

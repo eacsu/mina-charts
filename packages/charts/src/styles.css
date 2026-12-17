@@ -322,21 +322,32 @@
   justify-content: space-between;
 }
 .panel-menu {
-  position: fixed;
-  inset: auto;
-  margin: 0;
-  padding: 6px;
-  max-height: 75vh;
+  min-inline-size: 184px;
+  max-block-size: min(428px, calc(100dvh - 40px));
   overflow: auto;
-  background: var(--mc-surface);
-  color: inherit;
-  border: 1px solid var(--mc-border);
-  border-radius: 8px;
+  padding: 2px;
 }
 .panel-menu :is(button, summary) {
-  width: 100%;
+  display: flex;
+  align-items: center;
   justify-content: flex-start;
+  gap: 10px;
+  width: 100%;
+  min-height: 34px;
+  padding: 6px 10px;
+  text-align: start;
 }
+.panel-download summary {
+  list-style: none;
+  cursor: pointer;
+  border-radius: var(--mi-radius-sm, 6px);
+}
+.panel-download summary::-webkit-details-marker { display: none; }
+.panel-download summary:hover { background: var(--mi-hover); }
+.panel-download summary svg:last-child { margin-inline-start: auto; }
+.panel-download[open] summary svg:last-child { transform: rotate(90deg); }
+.panel-download button { padding-inline-start: 38px; }
+.panel-menu button:is([data-action="copy"], [data-action="remove"]) { margin-block-start: 4px; }
 .mc-dialog-content label {
   display: inline-flex;
   align-items: center;

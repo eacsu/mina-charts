@@ -10,14 +10,17 @@ import { usePanelReorder, movePanel, orderPanels, type PanelOrder } from "./pane
 import { useSectionDrag, moveSection } from "./section-reorder.js";
 import { SectionPage } from "./section-page.js";
 import { SectionHeading } from "./section-heading.js";
-export { ChartCard as ChartPanel } from "./charts/card.js";
+export { ChartCard as ChartPanel, type PanelAction } from "./charts/card.js";
+export { PanelHeading, type PanelGrip } from "./charts/heading.js";
+export { SectionPage } from "./section-page.js";
+export { usePanelReorder, movePanel, orderPanels, orderedPanelIds, type PanelOrder } from "./panel-reorder.js";
 export {
   ChartDefaultsDialog,
   SettingsDialog as ChartSettings,
   CurveAnalysis as ChartAnalysis,
 } from "./dialogs.js";
 export { SectionHeading as DashboardSection } from "./section-heading.js";
-export { DataContext as ChartDataContext } from "./panel-data.js";
+export { DataContext as ChartDataContext, type DashboardData } from "./panel-data.js";
 export type Section = {
   id: string;
   title: string;

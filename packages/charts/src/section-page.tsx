@@ -22,7 +22,7 @@ function pageStarts(panels: VisualPanel[], columns: number) {
   return starts;
 }
 
-export function SectionPage({
+export function SectionPage<T extends VisualPanel>({
   title,
   panels,
   query,
@@ -31,11 +31,11 @@ export function SectionPage({
   children,
 }: {
   title: string;
-  panels: VisualPanel[];
+  panels: T[];
   query: string;
   maxColumns?: number;
   expanded: boolean;
-  children: (visible: VisualPanel[], controls: ReactNode, columns: number) => ReactNode;
+  children: (visible: T[], controls: ReactNode, columns: number) => ReactNode;
 }) {
   const host = useRef<HTMLDivElement>(null);
   const [available, setAvailable] = useState(3);

@@ -367,7 +367,7 @@ function MetricPicker({
   );
 }
 
-export function SettingsDialog({
+export function SettingsDialog<T extends VisualPanel>({
   panel,
   runs,
   defaults,
@@ -376,13 +376,13 @@ export function SettingsDialog({
   onClose,
   onApply,
 }: {
-  panel: VisualPanel;
+  panel: T;
   runs: Run[];
   defaults: ChartDefaults;
   metrics: string[];
   axisMetrics?: string[];
   onClose: () => void;
-  onApply: (panel: VisualPanel) => void;
+  onApply: (panel: T) => void;
 }) {
   const [draft, setDraft] = useState<PanelOptions>(panel.options);
   const [error, setError] = useState("");
