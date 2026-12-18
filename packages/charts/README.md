@@ -1,6 +1,6 @@
 # @eacsu/mina-charts
 
-适用于 React 19 的统计图、实验看板、关系图、版本工作台和时间可视化组件。提供 ESM、TypeScript 声明及独立样式表。未发布时可以通过 `pnpm add /本地路径/eacsu-mina-charts-0.3.0-alpha.1.tgz` 安装。
+适用于 React 19 的统计图、实验看板、关系图、版本工作台和时间可视化组件。提供 ESM、TypeScript 声明及独立样式表。未发布时可以通过 `pnpm add /本地路径/eacsu-mina-charts-0.3.0-alpha.2.tgz` 安装。
 
 ## 基本绘图
 
@@ -117,7 +117,7 @@ Bokeh 使用沙箱 iframe，传入独立文档 JSON 与本地运行时源码。�
 宿主使用 React 19。先安装本地打包产物与界面依赖，在应用入口一次性引入两份样式。将图表放在 Mina UI 的 `ThemeProvider` 内即可跟随苍渊和白垣主题。
 
 ```bash
-pnpm add react@19 react-dom@19 @eacsu/mina-ui@0.4.0-alpha.2 ./artifacts/eacsu-mina-charts-0.3.0-alpha.1.tgz
+pnpm add react@19 react-dom@19 @eacsu/mina-ui@0.4.0-alpha.2 ./artifacts/eacsu-mina-charts-0.3.0-alpha.2.tgz
 ```
 
 ```tsx
