@@ -50,7 +50,7 @@ test("图例切换与矩阵归一化", async ({ page }) => {
   await expect(legend).toHaveAttribute("aria-pressed", "true");
   await expect(legend).toHaveCSS("background-color", "rgba(0, 0, 0, 0)");
   await page.goto("/#matrix");
-  await page.getByLabel("按真实类别归一化").check();
+  await page.getByRole("radio", { name: "百分比" }).check();
   await expect(page.locator("tbody td").first()).toContainText("%");
 });
 test("面板标题和操作同排，拖拽手柄悬停时不高亮", async ({ page }) => {
@@ -304,22 +304,35 @@ test("分组导航覆盖全部示例，支持键盘与移动端返回", async ({
   if (mobile) await button("打开导航").click();
   const nav = page.getByRole("navigation", { name: "主导航" });
   const links: string[] = [];
-  for (const label of ["图表", "统计与评估", "数据与集成", "工作台"]) {
+  for (const label of ["基础图表", "机器学习", "关系图", "版本管理", "时间与调度", "外部格式", "表格与看板"]) {
     if (mobile) await button(label).click();
     else await button(label).press("ArrowDown");
     const items = nav.getByRole("link");
     await expect(items.first()).toBeVisible();
-    if (label === "图表") {
+    if (label === "机器学习") {
       await expect(nav.getByRole("link", { name: "训练曲线" })).toHaveAttribute("aria-current", "page");
     }
+    if (label === "机器学习" || label === "时间与调度") {
+      const [group, pair] = label === "机器学习"
+        ? ["模型查阅", ["#model", "#large-model"]] as const
+        : ["资源调度", ["#resources", "#gpu"]] as const;
+      const section = nav.locator(".mi-nav-group").filter({ has: page.getByText(group, { exact: true }) });
+      await expect(section.getByRole("link")).toHaveCount(2);
+      for (const href of pair) await expect(section.locator(`a[href="${href}"]`)).toBeVisible();
+    }
     links.push(...(await items.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")!))));
-    if (label !== "工作台") await page.keyboard.press("Escape");
+    if (label !== "表格与看板") await page.keyboard.press("Escape");
   }
-  expect(links).toHaveLength(18);
-  expect(new Set(links).size).toBe(18);
+  expect(links).toEqual(expect.arrayContaining(["donut", "pie", "column", "bar", "stacked"].map(k => "#distribution-" + k)));
   await nav.getByRole("link", { name: "实验比较看板" }).click();
   await expect(page).toHaveURL(/#board$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("实验比较看板");
+  await button("查找组件").click();
+  const catalog = await page.locator(".catalog-results a").evaluateAll(nodes => nodes.map(a => a.getAttribute("href")!));
+  await page.keyboard.press("Escape");
+  expect([...links].sort()).toEqual(catalog.sort());
+  expect(new Set(links).size).toBe(catalog.length);
+
 });
 
 test("展厅搜索匹配分类、名称、组件名和链接标识", async ({ page }) => {
@@ -337,4 +350,81 @@ test("展厅搜索匹配分类、名称、组件名和链接标识", async ({ pa
   await input.press("Enter");
   await expect(page).toHaveURL(/#model$/);
   await expect(dialog).toBeHidden();
+});
+
+test("混淆矩阵在不同规模和主题下保持方格", async ({ page }) => {
+  await page.goto("/#matrix");
+  const table = page.getByRole("table", { name: "混淆矩阵" });
+  const cells = table.locator("tbody td");
+  const first = cells.first();
+  await expect(first).toHaveText("90");
+  await page.getByRole("radio", { name: "百分比" }).check();
+  await expect(first).toHaveText("90.9%");
+  await page.getByRole("radio", { name: "计数" }).check();
+  await expect(first).toHaveText("90");
+  const ink = () => first.evaluate(el => getComputedStyle(el).color);
+  const lightInk = await ink();
+  await page.locator('button[aria-label^="主题偏好"]').first().click();
+  await expect.poll(ink).not.toBe(lightInk);
+  for (const size of [3, 5, 10, 20]) {
+    if (size !== 3) {
+      await page.getByRole("combobox", { name: "矩阵规模" }).click();
+      await page.getByRole("option", { name: size + " × " + size, exact: true }).click();
+      await expect(table.locator('th[scope="col"] button').nth(4)).toHaveText("室内多人交谈与背景音乐");
+    }
+    await expect(cells).toHaveCount(size * size);
+    expect(await cells.evaluateAll(items => items.every(item => {
+      const { width, height } = item.getBoundingClientRect();
+      return Math.abs(width - height) < 1 && height >= 48 && height <= 120;
+    }))).toBe(true);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  }
+  await cells.last().scrollIntoViewIfNeeded();
+  await expect(cells.last()).toBeInViewport();
+});
+
+test("混淆矩阵按行显示召回率，按列显示精确率", async ({ page }) => {
+  await page.goto("/#matrix");
+  const table = page.getByRole("table", { name: "混淆矩阵" });
+  const row = table.locator('th[scope="row"] button').first();
+  const col = table.locator('th[scope="col"] button').first();
+  const tip = page.getByRole("tooltip");
+  await expect(table.locator("tbody td").first()).toHaveCSS("box-shadow", "none");
+  await row.hover();
+  await expect(tip).toHaveText("语音 · 召回率 90.9%（90 / 99）");
+  await col.hover();
+  await expect(tip).toHaveText("语音 · 精确率 87.4%（90 / 103）");
+  await page.keyboard.press("Escape");
+  await expect(tip).toHaveCount(0);
+  await page.getByRole("radio", { name: "百分比" }).check();
+  await col.focus();
+  await expect(tip).toHaveText("语音 · 精确率 87.4%（90 / 103）");
+  await table.locator("tbody td").nth(1).hover();
+  await expect(tip).toHaveText("语音 → 音乐 · 4 条");
+  await table.locator("tbody td").nth(3).hover();
+  await expect(tip).toHaveText("音乐 → 语音 · 8 条");
+  await table.locator("tbody td").first().hover();
+  await expect(tip).toHaveText("语音 → 语音 · 90 条");
+});
+
+test("快速划过导航不会误展开或切换栏目", async ({ page }, testInfo) => {
+  test.skip(testInfo.project.name === "mobile", "仅桌面导航使用鼠标悬停");
+  await page.clock.install();
+  await page.goto("/");
+  const nav = page.getByRole("navigation", { name: "主导航" });
+  const first = nav.getByRole("button", { name: "基础图表" });
+  const second = nav.getByRole("button", { name: "机器学习" });
+  await expect(first).toBeVisible();
+  await page.clock.pauseAt(new Date(await page.evaluate(() => Date.now()) + 2000));
+  await first.hover();
+  await page.clock.runFor(150);
+  await expect(first).toHaveAttribute("aria-expanded", "false");
+  await second.hover();
+  await page.clock.runFor(300);
+  await expect(second).toHaveAttribute("aria-expanded", "true");
+  await first.hover();
+  await page.clock.runFor(150);
+  await expect(second).toHaveAttribute("aria-expanded", "true");
+  await page.clock.runFor(150);
+  await expect(first).toHaveAttribute("aria-expanded", "true");
 });

@@ -25,7 +25,7 @@ function seriesIndex(id: string) {
   return hash >>> 0;
 }
 
-function paletteStroke(index: number) {
+export function paletteStroke(index: number) {
   const [light, dark] = runPalette[index % runPalette.length];
   return `light-dark(${light}, ${dark})`;
 }

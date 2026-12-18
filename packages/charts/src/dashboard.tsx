@@ -1,5 +1,5 @@
 import { useState, useMemo, useId, type ReactNode } from "react";
-import { Button, IconButton, Popover } from "@eacsu/mina-ui";
+import { Button, IconButton, Popover, Checkbox, Input, SearchInput, Select } from "@eacsu/mina-ui";
 import { VisualIcon } from "./charts/icon.js";
 import { DataContext, type DashboardData } from "./panel-data.js";
 import { ChartCard, type PanelAction } from "./charts/card.js";
@@ -162,10 +162,10 @@ export function Dashboard({
             grip={grip}
             actions={
               <>
-                {!fullscreen && <button onClick={() => setFull(panel.id)}>全屏</button>}
-                <button onClick={() => action("move", panel, [])}>移动</button>
-                <button onClick={() => action("copy", panel, [])}>复制</button>
-                <button onClick={() => action("remove", panel, [])}>移除</button>
+                {!fullscreen && <Button onClick={() => setFull(panel.id)}>全屏</Button>}
+                <Button onClick={() => action("move", panel, [])}>移动</Button>
+                <Button onClick={() => action("copy", panel, [])}>复制</Button>
+                <Button onClick={() => action("remove", panel, [])}>移除</Button>
               </>
             }
           />
@@ -201,8 +201,7 @@ export function Dashboard({
     <div className="mc-controls">
       {runs.map((run) => (
         <label key={run.id}>
-          <input
-            type="checkbox"
+          <Checkbox
             checked={!hidden.includes(run.id)}
             onChange={() =>
               setHidden(hidden.includes(run.id) ? hidden.filter((id) => id !== run.id) : [...hidden, run.id])
@@ -217,29 +216,28 @@ export function Dashboard({
     <DataContext.Provider value={data}>
       <div className="mc-board">
         <div className="mc-controls">
-          <input
+          <SearchInput
             aria-label="搜索面板"
-            type="search"
             placeholder="搜索面板，支持 /正则/"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
           />
-          <button onClick={() => setEditDefaults(true)}>全局设置</button>
-          <button onClick={() => newSection()}>新增分区</button>
-          <button
+          <Button onClick={() => setEditDefaults(true)}>全局设置</Button>
+          <Button onClick={() => newSection()}>新增分区</Button>
+          <Button
             disabled={!past.length}
             onClick={() =>
               update({ past: past.slice(0, -1), current: past.at(-1)!, future: [current, ...future] })
             }
           >
             撤销
-          </button>
-          <button
+          </Button>
+          <Button
             disabled={!future.length}
             onClick={() => update({ past: [...past, current], current: future[0], future: future.slice(1) })}
           >
             重做
-          </button>
+          </Button>
         </div>
         {toggles}
         {(error || filter.error) && <p role="alert">{filter.error || error}</p>}
@@ -367,13 +365,13 @@ export function Dashboard({
           >
             <div className="mc-controls">
               {[-1, 1].map((dir) => (
-                <button
+                <Button
                   key={dir}
                   disabled={!all[all.indexOf(focus) + dir]}
                   onClick={() => setFull(all[all.indexOf(focus) + dir].id)}
                 >
                   {dir < 0 ? "上一面板" : "下一面板"}
-                </button>
+                </Button>
               ))}
             </div>
             {toggles}
@@ -397,7 +395,7 @@ export function Dashboard({
             >
               <label>
                 分区名称
-                <input
+                <Input
                   required
                   value={section.title}
                   onChange={(e) => setSection({ ...section, title: e.target.value })}
@@ -405,24 +403,21 @@ export function Dashboard({
               </label>
               <label>
                 列数
-                <select
-                  value={section.columns ?? 3}
-                  onChange={(e) => setSection({ ...section, columns: Number(e.target.value) })}
-                >
-                  {[1, 2, 3].map((n) => (
-                    <option key={n}>{n}</option>
-                  ))}
-                </select>
+                <Select
+                  label="列数"
+                  value={String(section.columns ?? 3)}
+                  options={["1", "2", "3"].map(value => ({ value, label: value }))}
+                  onValueChange={value => setSection({ ...section, columns: Number(value) })}
+                />
               </label>
               <label>
-                <input
-                  type="checkbox"
+                <Checkbox
                   checked={!!section.sort}
                   onChange={(e) => setSection({ ...section, sort: e.target.checked })}
                 />
                 按名称排序
               </label>
-              <button
+              <Button
                 type="button"
                 disabled={!!ids(section.id).length || !sectionIds.includes(section.id)}
                 onClick={() => {
@@ -431,8 +426,8 @@ export function Dashboard({
                 }}
               >
                 删除空分区
-              </button>
-              <button type="submit">应用</button>
+              </Button>
+              <Button type="submit">应用</Button>
             </form>
           </Modal>
         )}
@@ -469,7 +464,7 @@ export function Dashboard({
         {dialog?.action === "move" && (
           <Modal title="移动面板" onClose={close}>
             {sections.map((s) => (
-              <button
+              <Button
                 key={s.id}
                 disabled={s.id === dialog.panel.group}
                 onClick={() =>
@@ -477,7 +472,7 @@ export function Dashboard({
                 }
               >
                 {s.title}
-              </button>
+              </Button>
             ))}
           </Modal>
         )}

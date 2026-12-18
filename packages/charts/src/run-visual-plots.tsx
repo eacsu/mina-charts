@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import {
   Bar,
   BarChart,
@@ -44,6 +44,58 @@ export function Histogram({ value }: { value: unknown }) {
   );
 }
 
+function useMatrixHint() {
+  const listeners = useRef<AbortController | null>(null);
+  const tip = useRef<HTMLSpanElement>(null);
+  useEffect(() => () => listeners.current?.abort(), []);
+  function show(target: HTMLElement, text: string) {
+    const node = tip.current;
+    if (!node) return;
+    hide();
+    node.textContent = text;
+    const rect = target.getBoundingClientRect();
+    node.showPopover();
+    const x = rect.left + (rect.width - node.offsetWidth) / 2;
+    node.style.left = Math.max(8, Math.min(x, innerWidth - node.offsetWidth - 8)) + "px";
+    node.style.top = (rect.top > node.offsetHeight + 8
+      ? rect.top - node.offsetHeight - 6
+      : rect.bottom + 6) + "px";
+    const controller = new AbortController();
+    listeners.current = controller;
+    const options = { signal: controller.signal, capture: true };
+    window.addEventListener("scroll", hide, options);
+    window.addEventListener("resize", hide, options);
+    window.addEventListener("keydown", event => {
+      if (event.key === "Escape") hide();
+    }, options);
+  }
+  function hide() {
+    listeners.current?.abort();
+    tip.current?.hidePopover();
+  }
+  function trigger(text: string): HTMLAttributes<HTMLElement> {
+    return {
+      "aria-description": text,
+      onPointerEnter(event) {
+        if (event.pointerType !== "touch") show(event.currentTarget, text);
+      },
+      onPointerLeave(event) {
+        if (event.pointerType !== "touch") hide();
+      },
+      onFocus: event => show(event.currentTarget, text),
+      onClick(event) {
+        event.currentTarget.focus();
+        show(event.currentTarget, text);
+      },
+      onBlur: hide,
+    };
+  }
+  return {
+    trigger,
+    tooltip: <span ref={tip} role="tooltip" popover="manual" className="matrix-tip" />,
+  };
+}
+
 export function ConfusionMatrix({
   table,
   definition = { name: "", spec: "", fields: {}, strings: {} },
@@ -51,6 +103,8 @@ export function ConfusionMatrix({
   table: TableData;
   definition?: VisualDefinition;
 }) {
+  const mode = useId();
+  const hint = useMatrixHint();
   const [normalized, setNormalized] = useState(false);
   const { columns, data } = table;
   const fields = definition.fields;
@@ -60,58 +114,87 @@ export function ConfusionMatrix({
   const labels = [
     ...new Set(data.flatMap((row) => [String(row[actual] ?? ""), String(row[predicted] ?? "")])),
   ].filter(Boolean);
+  const totals = new Map<string, number>();
   const records = new Map<string, Map<string, number>>();
   for (const row of data) {
     const label = String(row[actual]);
     const match = String(row[predicted]);
     const cells = records.get(label) ?? new Map<string, number>();
-    cells.set(match, (cells.get(match) ?? 0) + (number(row[count]) ?? 0));
+    const amount = number(row[count]) ?? 0;
+    totals.set(match, (totals.get(match) ?? 0) + amount);
+    cells.set(match, (cells.get(match) ?? 0) + amount);
     records.set(label, cells);
+  }
+  function header(axis: "row" | "col", label: string, total: number) {
+    const correct = records.get(label)?.get(label) ?? 0;
+    const metric = axis === "row" ? "召回率" : "精确率";
+    const rate = total ? (100 * correct / total).toFixed(1) + "%" : "—";
+    return (
+      <th key={label} scope={axis}>
+        <button type="button" {...hint.trigger(`${label} · ${metric} ${rate}（${correct} / ${total}）`)}>
+          {label}
+        </button>
+      </th>
+    );
   }
   const max = Array.from(records.values()).reduce((max, row) => Math.max(max, ...row.values()), 1);
   if (!labels.length || actual < 0 || predicted < 0 || count < 0)
     return <p className="notice">混淆矩阵需要实际类别、预测类别和计数。</p>;
   return (
     <>
-      <div className="run-visual-controls">
-        <label>
-          <input
-            type="checkbox"
-            checked={normalized}
-            onChange={(event) => setNormalized(event.target.checked)}
-          />
-          按真实类别归一化
-        </label>
+      <div className="matrix-modes" role="radiogroup" aria-label="矩阵显示方式">
+        {["计数", "百分比"].map((label, index) => (
+          <label key={label} title={index ? "按真实类别归一化" : "样本数量"}>
+            <input
+              type="radio"
+              name={mode}
+              checked={normalized === (index === 1)}
+              onChange={() => setNormalized(index === 1)}
+            />
+            {label}
+          </label>
+        ))}
       </div>
-      <div className="run-table-scroll" tabIndex={0}>
-        <table className="run-value-table run-confusion" aria-label="混淆矩阵">
+      <div className="run-table-scroll run-matrix-scroll" tabIndex={0}>
+        <table
+          className="run-confusion"
+          aria-label="混淆矩阵"
+          style={{ "--classes": labels.length } as CSSProperties}
+        >
           <thead>
             <tr>
-              <th scope="col">真实 / 预测</th>
-              {labels.map((label) => (
-                <th scope="col" key={label}>
-                  {label}
-                </th>
-              ))}
+              <td className="matrix-axis" />
+              <td className="matrix-label" />
+              <th scope="colgroup" colSpan={labels.length}>预测类别</th>
+            </tr>
+            <tr>
+              <td colSpan={2} />
+              {labels.map(label => header("col", label, totals.get(label) ?? 0))}
             </tr>
           </thead>
           <tbody>
-            {labels.map((actualLabel) => {
+            {labels.map((actualLabel, index) => {
               const row = records.get(actualLabel);
               const total = [...(row?.values() ?? [])].reduce((sum, value) => sum + value, 0);
               return (
                 <tr key={actualLabel}>
-                  <th scope="row">{actualLabel}</th>
+                  {index === 0 && (
+                    <th scope="rowgroup" rowSpan={labels.length}>
+                      <span>真实类别</span>
+                    </th>
+                  )}
+                  {header("row", actualLabel, total)}
                   {labels.map((predictedLabel) => {
                     const value = row?.get(predictedLabel) ?? 0;
                     const strength = normalized ? (total ? value / total : 0) : value / max;
+                    const intensity = Math.sqrt(Math.max(0, Math.min(1, strength)));
                     return (
                       <td
                         key={predictedLabel}
-                        title={`真实 ${actualLabel} · 预测 ${predictedLabel} · ${value} 条`}
-                        style={{
-                          backgroundColor: `color-mix(in srgb, var(--mc-accent) ${Math.round(55 * strength)}%, var(--mc-surface))`,
-                        }}
+                        data-strong={intensity >= 0.72}
+                        tabIndex={-1}
+                        {...hint.trigger(`${actualLabel} → ${predictedLabel} · ${value} 条`)}
+                        style={{ "--intensity": intensity * 100 + "%" } as CSSProperties}
                       >
                         {normalized ? (100 * strength).toFixed(1) + "%" : value}
                       </td>
@@ -122,6 +205,7 @@ export function ConfusionMatrix({
             })}
           </tbody>
         </table>
+        {hint.tooltip}
       </div>
     </>
   );

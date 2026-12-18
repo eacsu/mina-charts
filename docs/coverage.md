@@ -8,6 +8,7 @@
 | `series-queue` 和实时数据读取 | `SeriesQueue`、`Dashboard` 的 `queue`、`refresh`、`revision` | 看板示例使用内存数据，分页与取消由单测验证 |
 | `charts/panel`、`nearest-curve-marker`、`colors`、`icon`、`tooltip.css`、`export` | `MetricChart`、图例、最近点、16 组深浅序列色、图标、提示框与导出 | `#metrics`、`#palette`、`#board` |
 | `run-visual-plots`、`visual-plot-data`、`visual-plot-comparison` | 线、散点、分组柱、直方图、分布比较、混淆矩阵、ROC、PR 和表格映射 | `#line`、`#scatter`、`#bar`、`#histogram`、`#compare`、`#matrix`、`#roc`、`#pr`、`#table` |
+| 分类数量与状态分布 | `DistributionChart`、`DistributionTypePicker`、`/core` 中的 `distributionData` | `#distribution-donut`、`#distribution-pie`、`#distribution-bar`、`#distribution-column`、`#distribution-stacked` |
 | `run-visual-card` 的模型结构 | `ModelGraph`、连接图、节点表、属性和上下游关系 | `#model` |
 | `charts/card`、`dialogs`、`panel-reorder`、`section-*`、工作区布局 | `/dashboard` 中的 `Dashboard`、`DashboardSection`、`ChartPanel`、`ChartSettings`、`ChartAnalysis`、`ChartDefaultsDialog` 和 `ChartDataContext` | `#board` |
 | `run-advanced-view`、`uploaded-plot-data` | `/plotly`、`/bokeh`、`readUploadedPlot` | `#plotly`、`#bokeh` |
@@ -23,4 +24,4 @@
 
 ## 后续集成
 
-数据目录、事件订阅、文件下载授权、报告链接和布局存储仍由应用实现。大模型使用表格查阅，二维图表不包含三维查看器、分子模型或地图服务。外部图表已验证本地示例，尚未用生产全部历史文件验证。本次没有改动 Mina W&B 的依赖和运行逻辑。
+数据目录、事件订阅、文件下载授权、报告链接和布局存储仍由应用实现。大模型支持按组折叠、图形查阅与分页表格，详见[专业工作台](workbenches.md)，二维图表不包含三维查看器、分子模型或地图服务。外部图表已验证本地示例，尚未用生产全部历史文件验证。本次没有改动 Mina W&B 的依赖和运行逻辑。
