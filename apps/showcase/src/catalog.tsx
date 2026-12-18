@@ -1,6 +1,9 @@
 import { lazy, useState, type ComponentType } from "react";
 import { Button, Checkbox, Select, Slider, useMinaTheme } from "@eacsu/mina-ui";
 import {
+  DistributionChart,
+  DistributionTypePicker,
+  type DistributionKind,
   ColumnTable,
   type ColumnLayout,
   LineChart,
@@ -270,6 +273,37 @@ function Colors() {
     </div>
   );
 }
+const distributions = [
+  ["donut", "环形图", "DonutChart", "在环心查看运行总数，悬停扇区查看状态占比。"],
+  ["pie", "饼图", "PieChart", "查看各状态占全部运行的比例。"],
+  ["bar", "横向条形图", "HorizontalBarChart", "按条形长度比较运行数量，最长一条代表最大值。"],
+  ["column", "纵向柱状图", "ColumnChart", "从同一零基线比较各类运行的数量。"],
+  ["stacked", "百分比堆叠条形图", "PercentStackedBarChart", "在一条横条中展示全部运行的状态构成。"],
+] as const;
+const counts = [
+  { id: "finished", label: "已完成", value: 64, color: "light-dark(#08774a, #62db9f)" },
+  { id: "running", label: "运行中", value: 14, color: "light-dark(#1d4ed8, #82aaff)" },
+  { id: "waiting", label: "等待启动", value: 6, color: "light-dark(#9b5018, #efb46f)" },
+  { id: "failed", label: "已失败", value: 3, color: "light-dark(#aa2630, #ff898e)" },
+  { id: "unknown", label: "状态未知", value: 0 },
+];
+
+function DistributionDemo({ kind }: { kind: DistributionKind }) {
+  const [selected, setSelected] = useState("");
+  const [empty, setEmpty] = useState(false);
+  return (
+    <div className="stack">
+      <div className="controls distribution-controls">
+        <DistributionTypePicker value={kind} onChange={(next) => { location.hash = "distribution-" + next; }} />
+        <label><Checkbox checked={empty} onChange={() => { setEmpty(!empty); setSelected(""); }} />空数据</label>
+      </div>
+      <DistributionChart kind={kind} data={empty ? [] : counts} label="运行状态" totalLabel="运行总数"
+        onSelect={(item) => setSelected(item.label + " · " + item.value + " 次运行")} />
+      <output className="distribution-choice">{empty ? "" : selected || "点击图形或图例选择状态"}</output>
+    </div>
+  );
+}
+
 function page(
   id: string,
   section: string,
@@ -346,6 +380,14 @@ export const entries = [
     ),
     "BarChart",
     "points={points}",
+  ),
+  ...distributions.map(([kind, title, component, description]) =>
+    page("distribution-" + kind, "图表", "分类分布", title, description,
+      () => <DistributionDemo kind={kind} />, component,
+      'label="运行状态" totalLabel="运行总数" data={[\n' +
+      counts.slice(0, 4).map((item) => "  " + JSON.stringify(item) + ",").join("\n") +
+      '\n]} onSelect={item => console.log(item.id)}',
+    ),
   ),
   page(
     "histogram",

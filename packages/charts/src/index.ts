@@ -11,3 +11,4 @@ export * from "./column-table.js";
 export { chartPalette, watchChartPalette } from "./charts/appearance.js";
 
 export { ColumnResizeHandle, useColumnReorder } from "./column-controls.js";
+export * from "./distribution-chart.js";

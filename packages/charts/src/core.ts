@@ -8,3 +8,4 @@ export * from "./run-visual-data.js";
 export * from "./visual-plot-data.js";
 export * from "./uploaded-plot-data.js";
 export * from "./queue.js";
+export * from "./charts/distribution.js";

@@ -4,7 +4,7 @@
 
 - [按入口查看 API 与用法](packages/charts/README.md)
 - [能力映射和回归验证](docs/coverage.md) · [提取时的文件基准](docs/sources.md)
-- [训练曲线](http://localhost:5176/#metrics) · [模型结构](http://localhost:5176/#model) · [实验比较看板](http://localhost:5176/#board)
+- [训练曲线](http://localhost:5176/#metrics) · [分类分布](http://localhost:5176/#distribution-donut) · [模型结构](http://localhost:5176/#model) · [实验比较看板](http://localhost:5176/#board)
 
 ## 开发
 

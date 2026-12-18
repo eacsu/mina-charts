@@ -8,6 +8,7 @@
 | `series-queue` 和实时数据读取 | `SeriesQueue`、`Dashboard` 的 `queue`、`refresh`、`revision` | 看板示例使用内存数据，分页与取消由单测验证 |
 | `charts/panel`、`nearest-curve-marker`、`colors`、`icon`、`tooltip.css`、`export` | `MetricChart`、图例、最近点、16 组深浅序列色、图标、提示框与导出 | `#metrics`、`#palette`、`#board` |
 | `run-visual-plots`、`visual-plot-data`、`visual-plot-comparison` | 线、散点、分组柱、直方图、分布比较、混淆矩阵、ROC、PR 和表格映射 | `#line`、`#scatter`、`#bar`、`#histogram`、`#compare`、`#matrix`、`#roc`、`#pr`、`#table` |
+| 分类数量与状态分布 | `DistributionChart`、`DistributionTypePicker`、`/core` 中的 `distributionData` | `#distribution-donut`、`#distribution-pie`、`#distribution-bar`、`#distribution-column`、`#distribution-stacked` |
 | `run-visual-card` 的模型结构 | `ModelGraph`、连接图、节点表、属性和上下游关系 | `#model` |
 | `charts/card`、`dialogs`、`panel-reorder`、`section-*`、工作区布局 | `/dashboard` 中的 `Dashboard`、`DashboardSection`、`ChartPanel`、`ChartSettings`、`ChartAnalysis`、`ChartDefaultsDialog` 和 `ChartDataContext` | `#board` |
 | `run-advanced-view`、`uploaded-plot-data` | `/plotly`、`/bokeh`、`readUploadedPlot` | `#plotly`、`#bokeh` |

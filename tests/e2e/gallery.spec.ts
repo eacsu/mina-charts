@@ -315,8 +315,9 @@ test("分组导航覆盖全部示例，支持键盘与移动端返回", async ({
     links.push(...(await items.evaluateAll((nodes) => nodes.map((node) => node.getAttribute("href")!))));
     if (label !== "工作台") await page.keyboard.press("Escape");
   }
-  expect(links).toHaveLength(18);
-  expect(new Set(links).size).toBe(18);
+  expect(links).toHaveLength(23);
+  expect(new Set(links).size).toBe(23);
+  expect(links).toEqual(expect.arrayContaining(["donut", "pie", "column", "bar", "stacked"].map(k => "#distribution-" + k)));
   await nav.getByRole("link", { name: "实验比较看板" }).click();
   await expect(page).toHaveURL(/#board$/);
   await expect(page.getByRole("heading", { level: 1 })).toHaveText("实验比较看板");

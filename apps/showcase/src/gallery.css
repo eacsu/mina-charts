@@ -183,3 +183,12 @@
 .gallery .preview input {
   max-width: 100%;
 }
+.distribution-controls {
+  justify-content: space-between;
+  margin-bottom: 0;
+}
+.distribution-choice {
+  font-size: 13px;
+  color: var(--mi-text-secondary);
+  min-height: 20px;
+}
