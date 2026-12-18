@@ -544,3 +544,8 @@
 .mc-history-scroll[data-wide="true"] .mc-rail {
   position: relative;
 }
+
+.mc-history[data-compact="true"] .mc-history-scroll { overflow: visible; flex: none; }
+.mc-history-list { padding: 0; margin: 0; list-style: none; }
+.mc-history-list li { border-bottom: 1px solid var(--mc-border); }
+.mc-history-list li[aria-current="true"] { background: var(--mc-active); }

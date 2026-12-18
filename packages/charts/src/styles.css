@@ -948,3 +948,7 @@
 .mc-controls .mi-search .mi-input { padding-inline-start: 34px; }
 .run-visual-controls .mi-select,.mc-tools .mi-select { width: auto; max-width: min(100%, 320px); }
 .run-visual-controls { flex-wrap: wrap; }
+
+.mc-time-series { width: 100%; height: var(--mc-series-height, 100%); min-width: 0; font-size: 12px; }
+.mc-compact-bars { display:flex; gap:1px; align-items:end; height:var(--mc-bars-height, 32px); min-width:0; }
+.mc-compact-bars i { min-width:0; flex:1 1 0; background:currentColor; }

@@ -1,3 +1,4 @@
+import { CompactBars, type CompactBarsProps } from "./compact-plots.js";
 import { useEffect, useId, useRef, useState, type CSSProperties, type HTMLAttributes } from "react";
 import {
   Bar,
@@ -20,7 +21,7 @@ import { RangeZoom, useRangeZoom, visibleRows, ZoomReset } from "./charts/range-
 import { NearestCurveMarker } from "./charts/nearest-curve-marker.js";
 import { asObject, number, type TableData, type VisualDefinition } from "./run-visual-data.js";
 
-export function Histogram({ value }: { value: unknown }) {
+export function Histogram({ value, compact, label, formatValue }: { value: unknown; compact?: boolean } & Omit<CompactBarsProps,"data">) {
   const { bins, values } = asObject(value);
   if (!Array.isArray(bins) || !Array.isArray(values) || bins.length !== values.length + 1)
     return <p className="notice">直方图数据不完整。</p>;
@@ -29,6 +30,7 @@ export function Histogram({ value }: { value: unknown }) {
       ? [{ bin: `${bins[i]} – ${bins[i + 1]}`, count }]
       : [],
   );
+  if (compact) return <CompactBars label={label} formatValue={formatValue} data={data.map((d,i)=>({id:String(i),label:d.bin,value:d.count}))} />;
   return (
     <div className="run-visual-plot">
       <ResponsiveContainer width="100%" height="100%">
