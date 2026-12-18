@@ -7,6 +7,7 @@ import {
   ColumnTable,
   type ColumnLayout,
   LineChart,
+  TimeSeriesChart,
   ScatterChart,
   BarChart,
   MetricChart,
@@ -381,6 +382,12 @@ const pages = [
     "panel={panel} metric={metric} settings={settings}",
   ),
   page(
+    "calendar", "每日趋势", "日期刻度、跨月数据与表头分布。",
+    () => <><div style={{height:220}}><TimeSeriesChart label="每日样本数" dates={["2026-01-31","2026-02-01","2026-02-02"]} series={[{label:"样本",values:[11,0,16]}]} integers /></div><Histogram compact label="样本分布" value={{bins:[0,1,2,3,4],values:[2,9,0,7]}}/></>,
+    "TimeSeriesChart",
+    'label="每日样本数" dates={["2026-01-31","2026-02-01"]} series={[{label:"样本",values:[11,16]}]}',
+  ),
+  page(
     "line",
     "折线图",
     "横轴为训练步次，纵轴为损失。",
@@ -724,7 +731,7 @@ const navigation = {
     趋势与相关性: ["line", "scatter"],
     数量对比: ["bar", "distribution-bar", "distribution-column"],
     占比构成: ["distribution-donut", "distribution-pie", "distribution-stacked"],
-    统计分布: ["histogram", "compare"],
+    统计分布: ["calendar", "histogram", "compare"],
     配色: ["palette"],
   },
   机器学习: {

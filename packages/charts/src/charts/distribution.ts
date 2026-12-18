@@ -7,7 +7,7 @@ export interface DistributionItem {
   color?: string;
 }
 
-export function distributionData(data: readonly DistributionItem[]) {
+export function distributionData(data: readonly DistributionItem[], population?: number) {
   let total = 0;
   let maximum = 0;
   const positive = data.flatMap((item, index) => {
@@ -17,6 +17,7 @@ export function distributionData(data: readonly DistributionItem[]) {
     return [{ ...item, color: item.color ?? paletteStroke(index) }];
   });
   if (!Number.isFinite(total)) return { total: 0, items: [] };
+  if (population != null && Number.isFinite(population) && population > total) total = population;
   let sum = 0;
   const items = positive.map((item) => {
     const start = sum / total;

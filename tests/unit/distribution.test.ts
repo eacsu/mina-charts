@@ -21,3 +21,9 @@ it("单项占满整图，保留宿主颜色，忽略无效值", () => {
     expect(distributionData(values.map(item))).toEqual({ total: 0, items: [] });
   }
 });
+
+it("抽样占比按完整样本量显示，缺失值不会增加已知类别的份额", () => {
+  const data = [4, 6].map(item);
+  expect(distributionData(data, 20).items.map(d => d.share)).toEqual([0.2, 0.3]);
+  expect(distributionData(data, 3).total).toBe(10);
+});

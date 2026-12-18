@@ -1,4 +1,6 @@
 import {
+  useImperativeHandle,
+  type Ref,
   useState,
   useRef,
   useMemo,
@@ -45,6 +47,14 @@ export interface VersionGraphProps<T = unknown> {
   error?: string;
   onRetry?: () => void;
   onLoadMore?: () => void;
+  toolbarStart?: ReactNode;
+  viewportRef?: Ref<HTMLDivElement>;
+  /** Custom title links should not be wrapped in the default button. */
+  renderTitle?: (v: VersionNode<T>) => ReactNode;
+  /** For narrow history views. Uses document scrolling and native list semantics. */
+  renderHistoryRow?: (v: VersionNode<T>) => ReactNode;
+  actionWidth?: number;
+  actionLabel?: string;
 }
 export function VersionHistory<T>(props: VersionGraphProps<T>) {
   return <VersionGraph {...props} showGraph={false} />;
@@ -64,6 +74,12 @@ export function VersionGraph<T>({
   error,
   onRetry,
   onLoadMore,
+  toolbarStart,
+  viewportRef,
+  renderTitle,
+  renderHistoryRow,
+  actionWidth = 84,
+  actionLabel = "操作",
   showGraph = true,
 }: VersionGraphProps<T> & { showGraph?: boolean }) {
   const graph = useMemo(() => versionLayout(versions), [versions]);
@@ -84,6 +100,8 @@ export function VersionGraph<T>({
   );
   const view = useRef<HTMLDivElement>(null),
     frame = useFrame(view);
+  useImperativeHandle(viewportRef, () => view.current!, []);
+  const compact = !showGraph && renderHistoryRow;
   const { first, end } = windowRows(
     useMemo(
       () => Array.from({ length: rows.length + 1 }, (_, i) => i * 36),
@@ -157,7 +175,11 @@ export function VersionGraph<T>({
   function locate(i: number) {
     const row = rows[i];
     if (!row || !view.current) return;
-    view.current.scrollTop = Math.max(0, i * 36 - frame.height / 2 + 36);
+    if (compact)
+      view.current
+        .querySelectorAll("[data-version]")
+        [i]?.scrollIntoView({ block: "nearest" });
+    else view.current.scrollTop = Math.max(0, i * 36 - frame.height / 2 + 36);
     pick(row.node.id);
     view.current.focus({ preventScroll: true });
   }
@@ -204,8 +226,13 @@ export function VersionGraph<T>({
     }
   }
   return (
-    <section className="mc-work mc-history" style={{ height }}>
+    <section
+      className="mc-work mc-history"
+      style={{ height: compact ? "auto" : height }}
+      data-compact={!!compact}
+    >
       <div className="mc-tools">
+        {toolbarStart}
         <SearchInput
           placeholder="搜索版本、分支或作者"
           aria-label="搜索版本"
@@ -267,174 +294,199 @@ export function VersionGraph<T>({
           }
         }}
       >
-        <table style={{ width: total + 84 }}>
-          <colgroup>
-            {showGraph && <col style={{ width: railWidth }} />}
-            {fields.map(({ c, width }) => (
-              <col key={c.id} style={{ width }} />
+        {compact ? (
+          <ul className="mc-history-list">
+            {rows.map(({ node }) => (
+              <li
+                key={node.id}
+                data-version={node.id}
+                aria-current={id === node.id || undefined}
+                onClick={() => pick(node.id)}
+              >
+                {compact(node)}
+              </li>
             ))}
-            <col style={{ width: 84 }} />
-          </colgroup>
-          <thead>
-            <tr>
-              {showGraph && <th className="mc-rail">关系</th>}
-              {fields.map(({ c, width, style }) => (
-                <th
-                  key={c.id}
-                  data-column-id={c.id}
-                  data-target={drag.target === c.id}
-                  style={style}
-                >
-                  {!c.pinned && drag.grip(c.id, c.label)}
-                  {c.label}
-                  <ColumnResizeHandle
-                    label={c.label}
-                    width={width}
-                    onWidthChange={(w) =>
-                      update({
-                        ...state,
-                        widths: { ...state.widths, [c.id]: w },
-                      })
-                    }
-                  />
-                </th>
+          </ul>
+        ) : (
+          <table style={{ width: total + actionWidth }}>
+            <colgroup>
+              {showGraph && <col style={{ width: railWidth }} />}
+              {fields.map(({ c, width }) => (
+                <col key={c.id} style={{ width }} />
               ))}
-              <th>操作</th>
-            </tr>
-          </thead>
-          <tbody>
-            {first > 0 && (
-              <tr aria-hidden>
-                <td style={{ height: first * 36, padding: 0 }} />
+              <col style={{ width: actionWidth }} />
+            </colgroup>
+            <thead>
+              <tr>
+                {showGraph && <th className="mc-rail">关系</th>}
+                {fields.map(({ c, width, style }) => (
+                  <th
+                    key={c.id}
+                    data-column-id={c.id}
+                    data-target={drag.target === c.id}
+                    style={style}
+                  >
+                    {!c.pinned && drag.grip(c.id, c.label)}
+                    {c.label}
+                    <ColumnResizeHandle
+                      label={c.label}
+                      width={width}
+                      onWidthChange={(w) =>
+                        update({
+                          ...state,
+                          widths: { ...state.widths, [c.id]: w },
+                        })
+                      }
+                    />
+                  </th>
+                ))}
+                <th>{actionLabel}</th>
               </tr>
-            )}
-            {rows.slice(first, end).map(({ node: v, lane, rails }) => {
-              const x = (i: number) => 19 + i * 17;
-              const color = railColor(lane);
-              return (
-                <ContextMenu
-                  key={v.id}
-                  label={"版本 " + v.id}
-                  items={[
-                    {
-                      id: "copy",
-                      label: "复制版本标识",
-                      onSelect: () => void copy(v.id),
-                    },
-                    ...(menuItems?.(v) ?? []),
-                  ]}
-                  trigger={
-                    <tr
-                      aria-selected={id === v.id}
-                      data-version={v.id}
-                      onClick={() => pick(v.id)}
-                      onMouseEnter={() => setHover(v.id)}
-                      onMouseLeave={() => setHover("")}
-                    >
-                      {showGraph && (
-                        <td className="mc-rail">
-                          <svg
-                            width={railWidth}
-                            height="36"
-                            role="img"
-                            aria-label={
-                              v.parentIds === undefined
-                                ? "父版本未知"
-                                : v.parentIds.length
-                                  ? "父版本 " + v.parentIds.join(",")
-                                  : "根版本"
-                            }
-                          >
-                            {rails.map((r, i) => (
-                              <path
-                                key={i}
-                                d={
-                                  r.start
-                                    ? "M" +
-                                      x(r.from) +
-                                      " 18 C" +
-                                      x(r.from) +
-                                      " 29 " +
-                                      x(r.to) +
-                                      " 24 " +
-                                      x(r.to) +
-                                      " 36"
-                                    : "M" +
-                                      x(r.from) +
-                                      " 0V" +
-                                      (r.end ? 18 : 36)
-                                }
-                                fill="none"
-                                stroke={railColor(r.to)}
-                                strokeWidth={path?.has(r.target) ? 2.5 : 1.6}
-                                opacity={
-                                  !path || path.has(r.target) ? 0.85 : 0.25
-                                }
-                                strokeDasharray={r.pending ? "3 3" : undefined}
-                              />
-                            ))}
-                            {v.id === currentId && (
+            </thead>
+            <tbody>
+              {first > 0 && (
+                <tr aria-hidden>
+                  <td style={{ height: first * 36, padding: 0 }} />
+                </tr>
+              )}
+              {rows.slice(first, end).map(({ node: v, lane, rails }) => {
+                const x = (i: number) => 19 + i * 17;
+                const color = railColor(lane);
+                return (
+                  <ContextMenu
+                    key={v.id}
+                    label={"版本 " + v.id}
+                    items={[
+                      {
+                        id: "copy",
+                        label: "复制版本标识",
+                        onSelect: () => void copy(v.id),
+                      },
+                      ...(menuItems?.(v) ?? []),
+                    ]}
+                    trigger={
+                      <tr
+                        aria-selected={id === v.id}
+                        data-version={v.id}
+                        onClick={() => pick(v.id)}
+                        onMouseEnter={() => setHover(v.id)}
+                        onMouseLeave={() => setHover("")}
+                      >
+                        {showGraph && (
+                          <td className="mc-rail">
+                            <svg
+                              width={railWidth}
+                              height="36"
+                              role="img"
+                              aria-label={
+                                v.parentIds === undefined
+                                  ? "父版本未知"
+                                  : v.parentIds.length
+                                    ? "父版本 " + v.parentIds.join(",")
+                                    : "根版本"
+                              }
+                            >
+                              {rails.map((r, i) => (
+                                <path
+                                  key={i}
+                                  d={
+                                    r.start
+                                      ? "M" +
+                                        x(r.from) +
+                                        " 18 C" +
+                                        x(r.from) +
+                                        " 29 " +
+                                        x(r.to) +
+                                        " 24 " +
+                                        x(r.to) +
+                                        " 36"
+                                      : "M" +
+                                        x(r.from) +
+                                        " 0V" +
+                                        (r.end ? 18 : 36)
+                                  }
+                                  fill="none"
+                                  stroke={railColor(r.to)}
+                                  strokeWidth={path?.has(r.target) ? 2.5 : 1.6}
+                                  opacity={
+                                    !path || path.has(r.target) ? 0.85 : 0.25
+                                  }
+                                  strokeDasharray={
+                                    r.pending ? "3 3" : undefined
+                                  }
+                                />
+                              ))}
+                              {v.id === currentId && (
+                                <circle
+                                  cx={x(lane)}
+                                  cy={18}
+                                  r={8}
+                                  fill="none"
+                                  stroke={color}
+                                />
+                              )}
                               <circle
                                 cx={x(lane)}
                                 cy={18}
-                                r={8}
-                                fill="none"
+                                r={4.5}
+                                fill={
+                                  v.parentIds === undefined
+                                    ? "var(--mc-paper)"
+                                    : color
+                                }
                                 stroke={color}
+                                strokeWidth={1.5}
                               />
+                            </svg>
+                          </td>
+                        )}
+                        {fields.map(({ c, style }, i) => (
+                          <td
+                            key={c.id}
+                            style={style}
+                            title={String(c.value(v))}
+                          >
+                            {i === 0 && renderTitle ? (
+                              renderTitle(v)
+                            ) : i === 0 ? (
+                              <button
+                                type="button"
+                                className="mc-cut"
+                                aria-label={v.title}
+                              >
+                                {c.render?.(v) ?? c.value(v)}
+                              </button>
+                            ) : (
+                              (c.render?.(v) ?? c.value(v))
                             )}
-                            <circle
-                              cx={x(lane)}
-                              cy={18}
-                              r={4.5}
-                              fill={
-                                v.parentIds === undefined
-                                  ? "var(--mc-paper)"
-                                  : color
-                              }
-                              stroke={color}
-                              strokeWidth={1.5}
-                            />
-                          </svg>
-                        </td>
-                      )}
-                      {fields.map(({ c, style }, i) => (
-                        <td key={c.id} style={style} title={String(c.value(v))}>
-                          {i === 0 ? (
-                            <button
-                              type="button"
-                              className="mc-cut"
-                              aria-label={v.title}
+                          </td>
+                        ))}
+                        <td onClick={(e) => e.stopPropagation()}>
+                          {renderActions?.(v) ?? (
+                            <Button
+                              variant="ghost"
+                              className="mc-small"
+                              onClick={() => copy(v.id)}
                             >
-                              {c.render?.(v) ?? c.value(v)}
-                            </button>
-                          ) : (
-                            (c.render?.(v) ?? c.value(v))
+                              复制
+                            </Button>
                           )}
                         </td>
-                      ))}
-                      <td onClick={(e) => e.stopPropagation()}>
-                        {renderActions?.(v) ?? (
-                          <Button
-                            variant="ghost"
-                            className="mc-small"
-                            onClick={() => copy(v.id)}
-                          >
-                            复制
-                          </Button>
-                        )}
-                      </td>
-                    </tr>
-                  }
-                />
-              );
-            })}
-            {end < rows.length && (
-              <tr aria-hidden>
-                <td style={{ height: (rows.length - end) * 36, padding: 0 }} />
-              </tr>
-            )}
-          </tbody>
-        </table>
+                      </tr>
+                    }
+                  />
+                );
+              })}
+              {end < rows.length && (
+                <tr aria-hidden>
+                  <td
+                    style={{ height: (rows.length - end) * 36, padding: 0 }}
+                  />
+                </tr>
+              )}
+            </tbody>
+          </table>
+        )}
       </div>
     </section>
   );

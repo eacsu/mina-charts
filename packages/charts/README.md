@@ -236,3 +236,13 @@ export function DocumentGraph() {
 ```
 
 组件会跟随主题重绘。默认最多 50,000 个源码字符、8,000,000 个输出字符，默认渲染超时 12 秒，支持 `timeoutMs` 和自定义 `createWorker`。预览与下载使用同一份清理后的 SVG。禁用外链、初始化指令和自定义样式等高风险语法。语法不完整、资源缺失或渲染超时会提示重试。未安装可选依赖时请勿将这个入口编入应用，构建工具可能在运行前就报告缺少模块。
+
+## 按日趋势与表头统计
+
+`TimeSeriesChart` 接收可读名称 `label`、按日期排列的 ISO 日历日期数组 `dates` 和按相同顺序对齐的 `series={[{ label: "下载", values: [3, 0, null] }]}`。零值与缺失值分开显示。用 `formatTick` 和 `formatValue` 定制刻度及数值，计数使用 `integers`，在有固定高度的容器内用 `compact` 隐去坐标和图例。
+
+`CompactBars` 用 `data` 接收带 id、label、value 的分类，`Histogram compact` 沿用 bins 和 values。通过 `--mc-bars-height` 设置高度。横向条形图可用 `population` 指定包含缺失值的完整统计范围。
+
+## 嵌入版本历史
+
+`VersionGraph` 和 `VersionHistory` 可用 `toolbarStart` 插入版本选择器、用 `viewportRef` 访问滚动区。标题需要链接时提供 `renderTitle`，操作列由 `actionWidth` 与 `actionLabel` 定制。窄屏向 `VersionHistory` 传 `renderHistoryRow`，改用随文档滚动的紧凑列表。两种视图均支持搜索、键盘定位和追加加载。

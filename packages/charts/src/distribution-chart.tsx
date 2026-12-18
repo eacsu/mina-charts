@@ -43,6 +43,8 @@ export interface DistributionProps {
   data: readonly DistributionItem[];
   label: string;
   totalLabel?: string;
+  /** Optional denominator for partially reported horizontal bars. */
+  population?: number;
   emptyText?: string;
   formatValue?: (value: number) => string;
   formatPercent?: (share: number) => string;
@@ -58,6 +60,7 @@ export function DistributionChart({
   data,
   label,
   totalLabel = "总计",
+  population,
   emptyText = "暂无数据",
   formatValue = number.format,
   formatPercent = percentage,
@@ -65,7 +68,7 @@ export function DistributionChart({
 }: DistributionProps & { kind: DistributionKind }) {
   const root = useRef<HTMLDivElement>(null);
   const [hover, setHover] = useState<{ id: string; x?: number; y?: number }>();
-  const { total, items } = distributionData(data);
+  const { total, items } = distributionData(data, kind === "bar" ? population : undefined);
   const active = items.find((item) => item.id === hover?.id);
   const radial = kind === "pie" || kind === "donut";
   const bars = kind === "bar" || kind === "column";
