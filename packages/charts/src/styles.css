@@ -97,8 +97,119 @@
   border-bottom: 1px solid var(--mc-border);
   font-weight: 400;
 }
-.run-confusion td {
+.matrix-modes {
+  display: flex;
+  width: fit-content;
+  margin: 0 auto 16px;
+  padding: 3px;
+  background: var(--mc-surface);
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-av-radius-sm);
+}
+.matrix-modes label {
+  position: relative;
+  width: 68px;
   text-align: center;
+  font-size: 13px;
+  line-height: 28px;
+  cursor: pointer;
+  border-radius: 4px;
+  color: var(--mc-text-secondary);
+}
+.matrix-modes input {
+  position: absolute;
+  opacity: 0;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  cursor: pointer;
+}
+.matrix-modes label:has(:checked) {
+  background: color-mix(in srgb, var(--mc-accent) 32%, transparent);
+  color: var(--mc-text-primary);
+}
+.matrix-modes label:has(:focus-visible) {
+  outline: 2px solid var(--mc-accent-strong);
+}
+.run-matrix-scroll {
+  container-type: inline-size;
+  max-height: 80vh;
+}
+.run-confusion {
+  --axis: 28px;
+  --label: clamp(64px, 16cqw, 112px);
+  --cell: clamp(48px, (min(100cqw, 720px) - var(--axis) - var(--label)) / var(--classes), 120px);
+  width: calc(var(--axis) + var(--label) + var(--classes) * var(--cell));
+  margin-inline: auto;
+  border-spacing: 0;
+  table-layout: fixed;
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
+}
+.run-confusion .matrix-axis {
+  width: var(--axis);
+}
+.run-confusion .matrix-label {
+  width: var(--label);
+}
+.run-confusion :is(td, th) {
+  padding: 0;
+  text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.run-confusion th {
+  height: 30px;
+  font-weight: 500;
+}
+.run-confusion th button {
+  display: block;
+  width: 100%;
+  height: 100%;
+  border: 0;
+  background: transparent;
+  font: inherit;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  cursor: help;
+  outline-offset: -2px;
+  padding-inline: 4px;
+  color: var(--mc-text-secondary);
+  font-weight: 400;
+}
+.matrix-tip {
+  position: fixed;
+  inset: auto;
+  margin: 0;
+  max-width: calc(100vw - 40px);
+  white-space: normal;
+  overflow-wrap: anywhere;
+  pointer-events: none;
+  padding: 8px 12px;
+  background: var(--mc-surface);
+  color: var(--mc-text-primary);
+  border: 1px solid var(--mc-border);
+  border-radius: var(--mc-av-radius-sm);
+  box-shadow: 0 3px 12px #0002;
+}
+.run-confusion [scope="rowgroup"] span {
+  writing-mode: vertical-rl;
+  vertical-align: middle;
+  font-size: min(13px, calc(var(--cell) / 4));
+}
+.run-confusion td[data-strong="true"] {
+  --matrix-ink: light-dark(white, black);
+}
+.run-confusion tbody td {
+  --heat: color-mix(in srgb, var(--mc-accent-strong) var(--intensity), var(--mc-surface));
+  background: var(--heat);
+  color: var(--matrix-ink, var(--mc-text-primary));
+  color: contrast-color(var(--heat));
+  height: var(--cell);
+  font-size: clamp(11px, var(--cell) / 5, 17px);
 }
 .run-visual-controls {
   display: flex;
@@ -832,3 +943,8 @@
   .mc-distribution-list { column-gap: 8px; }
   .mc-distribution-layout { font-size: 13px; }
 }
+
+.mc-controls .mi-search { width: min(260px, 100%); }
+.mc-controls .mi-search .mi-input { padding-inline-start: 34px; }
+.run-visual-controls .mi-select,.mc-tools .mi-select { width: auto; max-width: min(100%, 320px); }
+.run-visual-controls { flex-wrap: wrap; }

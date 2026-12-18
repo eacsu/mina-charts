@@ -1,8 +1,9 @@
 # Mina Charts
 
-面向实验分析和数据科学的 React 图表库。可以单独使用数据处理函数、二维图表、模型结构图，也可以用交互看板组织比较与分析。
+面向实验分析、数据科学和工程调度的 React 可视化组件库。提供统计图表、关系图、版本历史、时间轴、甘特图和分析工作台。
 
 - [按入口查看 API 与用法](packages/charts/README.md)
+- [专业工作台与性能验证](docs/workbenches.md) · [数据集版本浏览](http://localhost:5176/#explorer) · [训练管线](http://localhost:5176/#pipeline) · [GPU 集群](http://localhost:5176/#gpu) · [Agent 联动](http://localhost:5176/#agents) · [项目计划](http://localhost:5176/#project) · [Mermaid 编辑器](http://localhost:5176/#mermaid-lab)
 - [能力映射和回归验证](docs/coverage.md) · [提取时的文件基准](docs/sources.md)
 - [训练曲线](http://localhost:5176/#metrics) · [分类分布](http://localhost:5176/#distribution-donut) · [模型结构](http://localhost:5176/#model) · [实验比较看板](http://localhost:5176/#board)
 
@@ -23,7 +24,7 @@ pnpm dev
 | `pnpm test` | 构建、类型契约、单测、桌面与窄屏 Chromium 测试 |
 | `pnpm pack:ui` | 在 `artifacts` 生成本地安装包 |
 
-`packages/charts` 为独立发布单元，宿主提供 React 19 和 React DOM 19。`apps/showcase` 是私有应用，使用 Mina UI 和合成实验数据。只有外部格式示例会加载对应渲染器。实验看板的全局设置和面板设置复用 Mina UI 0.3.0，接入方式见[组件包说明](packages/charts/README.md#实验看板)。
+`packages/charts` 为独立发布单元，宿主提供 React 19 和 React DOM 19。`apps/showcase` 是私有应用，使用 Mina UI 和合成实验数据。只有外部格式示例会加载对应渲染器。实验看板的全局设置和面板设置复用 Mina UI 0.4.0-alpha.2，接入方式见[组件包说明](packages/charts/README.md#实验看板)。
 
 ## 发布到 npm
 

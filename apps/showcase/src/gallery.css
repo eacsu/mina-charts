@@ -192,3 +192,12 @@
   color: var(--mi-text-secondary);
   min-height: 20px;
 }
+.mermaid-lab{display:grid;grid-template-columns:minmax(240px,32%) minmax(0,1fr);gap:20px}
+.mermaid-lab textarea{resize:vertical;min-height:424px;font:13px/1.75 ui-monospace,monospace;color:inherit;background:var(--mi-surface-subtle);padding:14px;border:1px solid var(--mi-border);border-radius:6px;width:100%}
+@media(max-width:760px){.mermaid-lab{grid-template-columns:minmax(0,1fr)}.mermaid-lab textarea{min-height:190px}}
+.preview:has(.mc-work){padding:0;border:0}
+
+@media(min-width: 840px) and (max-width: 1140px){
+ .gallery .mi-desktop-nav{margin-inline-start:12px;gap:4px}
+ .gallery .mi-section-nav>button{padding-inline:6px}
+}

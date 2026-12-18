@@ -11,7 +11,7 @@ import {
 } from "@eacsu/mina-ui";
 import "@eacsu/mina-ui/styles.css";
 import "@eacsu/mina-charts/styles.css";
-import { entries } from "./catalog";
+import { categories, defaultEntry, entries } from "./catalog";
 import "./gallery.css";
 
 const favicon = document.querySelector<HTMLLinkElement>('link[rel="icon"]');
@@ -26,24 +26,13 @@ if (favicon) {
   darkPreference.addEventListener("change", updateFavicon);
 }
 
-const categories = Array.from(new Set(entries.map((item) => item.section)), (label) => {
-  const items = entries.filter((item) => item.section === label);
-  return {
-    label,
-    groups: Array.from(new Set(items.map((item) => item.group)), (group) => ({
-      label: group,
-      items: items.filter((item) => item.group === group),
-    })),
-  };
-});
-
 function Gallery() {
   const [slug, setSlug] = useState(location.hash.slice(1));
   const [open, setOpen] = useState(false);
   const trigger = useRef<HTMLButtonElement>(null);
   const [search, setSearch] = useState("");
   const [copied, setCopied] = useState(false);
-  const entry = entries.find((item) => item.id === slug) ?? entries[0];
+  const entry = entries.find((item) => item.id === slug) ?? defaultEntry;
   useEffect(() => {
     const onHash = () => {
       setSlug(location.hash.slice(1));
@@ -56,9 +45,8 @@ function Gallery() {
   const sections: NavigationSection[] = categories.map(({ label, groups }) => ({
     id: label,
     label,
-    groups: groups.map((group, index) => ({
+    groups: groups.map((group) => ({
       label: group.label,
-      prominent: index === 0,
       links: group.items.map((item) => ({
         label: item.title,
         href: "#" + item.id,
